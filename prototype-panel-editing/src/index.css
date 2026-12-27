@@ -1,0 +1,59 @@
+/* PROTOTYPE, throwaway. Panel editing prototype for f1t (pwn233/f1t#11). */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+:root{--bg:#f4f4f1;--ink:#1b1b1b;--mut:#777;--line:#d2d2cc;--card:#fff;--soft:#efefea;--hl:#111;--warn:#fffbea;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 "IBM Plex Mono",ui-monospace,monospace;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-height:40px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+button.pri{background:var(--hl);color:#fff;border-color:var(--hl)}
+button.icon{width:40px;justify-content:center;padding:0}
+button.on{background:var(--hl);color:#fff}
+.bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:8px 14px;padding-top:calc(8px + env(safe-area-inset-top));background:var(--card);border-bottom:1px solid var(--line)}
+.word{font-weight:600;font-size:16px}
+.sp{flex:1}
+.mut{color:var(--mut)}
+.note{font-size:11px;color:var(--mut)}
+.filecard{margin:10px 12px 0;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px;display:flex;align-items:center;gap:8px}
+.dot{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;background:#222;font-weight:600;font-size:11px;flex:none}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 12px 0;padding:8px 10px;border:1px dashed #999;border-radius:10px;background:var(--warn);font-size:12px}
+.wrap{padding:0 2px 140px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;overflow:hidden;height:100%}
+.editing .panel{border-style:dashed;border-color:#888;background:#fbfbf9}
+.ph{display:flex;align-items:center;gap:6px;padding:6px 8px 4px 10px;font-weight:500;font-size:12px;min-height:40px}
+.ph .u{color:var(--mut);font-weight:400}
+.pb{flex:1;min-height:0;padding:0 10px 10px;display:flex;flex-direction:column}
+.drag-handle{width:36px;height:36px;display:grid;place-items:center;border-radius:6px;background:var(--soft);color:#555;font-size:16px;cursor:grab;touch-action:none;flex:none}
+.whole .react-grid-item{touch-action:none;cursor:grab}
+.grip{position:absolute;right:0;bottom:0;width:44px;height:44px;display:grid;place-items:end;padding:4px;cursor:nwse-resize;touch-action:none;z-index:3;background:none!important;color:#222;transform:none!important}
+.grip svg{display:block;background:var(--soft);border-radius:6px 0 9px 0;padding:2px;width:26px;height:26px;box-shadow:inset 0 0 0 1px var(--line)}
+.grip:hover svg,.resizing .grip svg{background:#111;color:#fff;box-shadow:none}
+.react-grid-item.react-grid-placeholder{background:#111!important;opacity:.12!important;border-radius:10px}
+.react-grid-item.resizing,.react-grid-item.react-draggable-dragging{z-index:10;box-shadow:0 10px 30px #0003}
+svg.ch{width:100%;flex:1;min-height:30px;display:block}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px 10px;overflow:hidden}
+.stat .k{font-size:10px;color:var(--mut)}
+.stat .v{font-size:15px;font-weight:500}
+.map{flex:1;border-radius:6px;background:repeating-linear-gradient(45deg,#f1f1ee 0 8px,#e7e7e2 8px 16px);position:relative;overflow:hidden;min-height:40px}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.empty{flex:1;display:grid;place-items:center;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:6px;font-size:12px;padding:8px}
+.sizes{display:flex;gap:4px}
+.sizes button{min-height:32px;padding:2px 8px;font-size:11px}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:8px;align-items:center;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+.scrim{position:fixed;inset:0;background:#0005;z-index:50}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:51;background:var(--card);border-radius:18px 18px 0 0;padding:8px 14px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;max-height:80vh;overflow:auto}
+.sheet .grab{width:40px;height:4px;border-radius:4px;background:#ccc;margin:2px auto 8px}
+.pop{position:fixed;z-index:51;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #0002;padding:6px;display:flex;flex-direction:column;gap:4px;min-width:220px}
+.pop button,.sheet button{justify-content:flex-start;border-color:transparent}
+.pop button:hover{background:var(--soft)}
+.sheet h4,.pop h4{margin:4px 6px;font-size:11px;font-weight:500;color:var(--mut)}
+.seg{display:flex;gap:4px;padding:0 6px 6px}
+.seg button{flex:1;justify-content:center;border-color:var(--line)}
+/* prototype chrome */
+.proto{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:40;background:#111;color:#fff;border-radius:14px;padding:6px;display:flex;gap:4px;flex-wrap:wrap;justify-content:center;box-shadow:0 6px 24px #0006;font-size:11px;max-width:calc(100vw - 16px)}
+.proto button{background:#222;color:#ccc;border:0;min-height:30px;padding:2px 8px;border-radius:8px}
+.proto button.on{background:#fff;color:#111}
+.proto .lbl{padding:0 6px;font-weight:600;align-self:center}
+.debug{margin:12px;padding:8px;border:1px dashed var(--line);border-radius:8px;font-size:11px;white-space:pre-wrap;background:var(--card)}
+
+/* react-grid-layout hides handles (opacity:0) until hover; on touch there is no hover, so force them visible */
+.react-grid-item > .react-resizable-handle.grip{opacity:1;width:44px;height:44px;transform:none}
+.react-grid-item > .react-resizable-handle.grip::after{display:none}
