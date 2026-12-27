@@ -7,6 +7,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -19,9 +23,10 @@ jobs:
       - run: bun run lint
       - run: bun run format:check
       - run: bun run build
+      - run: bun run size
       - run: bun run test:coverage
       - run: bun --bun playwright install --with-deps chromium
-      # Spike: Linux screenshot baselines don't exist yet; write missing ones instead of failing.
+      # Linux screenshot baselines are not committed yet; write missing ones instead of failing.
       - run: bun --bun playwright test --update-snapshots=missing
       - uses: actions/upload-artifact@v4
         if: always()
@@ -30,3 +35,26 @@ jobs:
           path: |
             test-results
             e2e/**/*-snapshots/*.png
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        with:
+          path: ./dist
+
+  # Deploys only from main, and only when every check above passed (SPEC §11).
+  deploy:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/configure-pages@v6
+      - id: deployment
+        uses: actions/deploy-pages@v5

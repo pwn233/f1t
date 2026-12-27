@@ -28,3 +28,7 @@ coverage
 test-results
 playwright-report
 fixtures/private
+# screenshot baselines are generated on Linux CI only
+e2e/**/*-win32.png
+e2e/**/*-darwin.png
+dev-dist
