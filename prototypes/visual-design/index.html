@@ -1,0 +1,181 @@
+<!doctype html>
+<!--
+  PROTOTYPE, throwaway. Visual design directions for f1t:
+  "Prototype: visual design language (tokens, type, chart and file colours)" (https://github.com/pwn233/f1t/issues/16).
+  Three directions (?variant=A|B|C) on the decided Viewer structure. Open this file in a browser (needs network for
+  fonts, MapLibre from unpkg and OpenFreeMap tiles). Track is a synthetic loop in Central Park; chart shapes come from the sample ride.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>f1t visual directions (prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<style>
+/* ---------- tokens per direction × theme ---------- */
+:root{--f1:#E69F00;--f2:#56B4E9;--f3:#009E73;--f4:#D55E00;--font:"IBM Plex Mono","IBM Plex Sans Thai",ui-monospace,monospace}
+/* A · Paper: warm, hairline, flat, compact */
+[data-v=A]{--bg:#f7f6f2;--card:#f7f6f2;--ink:#1c1b19;--mut:#75736c;--line:#dcdad3;--soft:#efede6;--pri:#1c1b19;--pri-ink:#f7f6f2;--warn:#a15c00;--warn-bg:#fbefdc;--r:6px;--rs:4px;--pad:10px;--gap:8px;--shadow:none;--bw:1px;--num:16px;--numw:500;--head:12px;--headw:500}
+[data-v=A][data-theme=dark]{--bg:#161614;--card:#161614;--ink:#ecebe6;--mut:#8f8d86;--line:#34332f;--soft:#21201d;--pri:#ecebe6;--pri-ink:#161614;--warn:#f0b35a;--warn-bg:#2f2416}
+/* B · Graphite: cool, filled cards on a tinted ground, soft depth, roomy */
+[data-v=B]{--bg:#eceef1;--card:#ffffff;--ink:#15171a;--mut:#6b7079;--line:#e1e4e8;--soft:#f3f4f6;--pri:#15171a;--pri-ink:#fff;--warn:#9a5b00;--warn-bg:#fff3df;--r:14px;--rs:9px;--pad:16px;--gap:14px;--shadow:0 1px 2px rgba(16,20,28,.06),0 4px 14px rgba(16,20,28,.05);--bw:0px;--num:20px;--numw:600;--head:12px;--headw:500}
+[data-v=B][data-theme=dark]{--bg:#0e1014;--card:#191c22;--ink:#e8eaee;--mut:#8d939e;--line:#2a2e36;--soft:#22262d;--pri:#e8eaee;--pri-ink:#0e1014;--warn:#f2b660;--warn-bg:#2d2416;--shadow:0 1px 2px rgba(0,0,0,.4)}
+/* C · Grid: stark, ruled, square, panels share borders, big numbers */
+[data-v=C]{--bg:#ffffff;--card:#ffffff;--ink:#000000;--mut:#5c5c5c;--line:#000000;--soft:#f1f1f1;--pri:#000;--pri-ink:#fff;--warn:#8a4b00;--warn-bg:#fff0d6;--r:0px;--rs:0px;--pad:12px;--gap:0px;--shadow:none;--bw:1.5px;--num:24px;--numw:600;--head:11px;--headw:600}
+[data-v=C][data-theme=dark]{--bg:#000;--card:#000;--ink:#fff;--mut:#a3a3a3;--line:#ffffff;--soft:#161616;--pri:#fff;--pri-ink:#000;--warn:#ffb54d;--warn-bg:#2a1d08}
+[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:13px/1.45 var(--font);transition:background .2s}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:var(--rs);min-height:40px;padding:6px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+[data-v=B] button{border-color:transparent;background:var(--soft)}
+[data-v=C] button{border-width:1.5px}
+button.pri{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
+button.icon{width:40px;padding:0;justify-content:center}
+.app{max-width:1400px;margin:0 auto;padding:0 0 120px}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 16px;min-height:60px;border-bottom:var(--bw) solid var(--line)}
+[data-v=B] .bar{border-bottom:0}
+.word{font-weight:700;font-size:18px;letter-spacing:-.03em}
+.sp{flex:1}
+.mut{color:var(--mut)}
+.small{font-size:11px;color:var(--mut)}
+/* file card */
+.fc{margin:12px 16px 0;background:var(--card);border:max(var(--bw),1px) solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+[data-v=B] .fc{border:0}
+.fh{display:flex;align-items:center;gap:10px;padding:8px 10px;min-height:56px}
+.fr{display:flex;align-items:center;gap:10px;padding:8px 10px;border-top:1px solid var(--line)}
+[data-v=C] .fr{border-top-width:1.5px}
+.dot{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;color:#000;font-weight:700;font-size:11px;flex:none}
+[data-v=C] .dot{border-radius:0}
+.stack{display:inline-flex;padding-left:5px}.stack .dot{margin-left:-5px;box-shadow:0 0 0 2px var(--card)}
+.fl{min-width:0;flex:1}.fl div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-size:10px;border:1px solid var(--line);border-radius:var(--rs);padding:1px 6px;color:var(--mut)}
+.warn{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--warn);background:var(--warn-bg);border-radius:var(--rs);padding:2px 7px}
+/* panels */
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap);padding:12px 16px}
+[data-v=C] .grid{gap:0;padding:12px 16px}
+@media (max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.s2{grid-column:span 2!important}}
+.p{background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);display:flex;flex-direction:column;min-width:0;min-height:180px}
+[data-v=A] .p{border-width:1px}
+[data-v=C] .p{margin:0 -1.5px -1.5px 0}
+.ph{display:flex;align-items:baseline;gap:8px;padding:var(--pad) var(--pad) 6px;font-size:var(--head);font-weight:var(--headw)}
+[data-v=C] .ph{border-bottom:1.5px solid var(--line);padding-bottom:8px;margin-bottom:8px}
+.ph .u{color:var(--mut);font-weight:400}
+.ph .ro{margin-left:auto;font-size:11px;font-weight:500;display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.pb{flex:1;padding:0 var(--pad) var(--pad);display:flex;flex-direction:column;min-height:0}
+.s2{grid-column:span 2}.s4{grid-column:span 4}.r2{grid-row:span 2}
+@media (max-width:1000px){.s4{grid-column:span 2}}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px 14px}
+.k{font-size:10.5px;color:var(--mut)}
+.v{font-size:var(--num);font-weight:var(--numw);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.v small{font-size:11px;color:var(--mut);font-weight:400;letter-spacing:0}
+.approx{color:var(--mut);font-weight:400}
+table.cmp{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.cmp th,table.cmp td{text-align:right;padding:5px 6px;border-bottom:1px solid var(--line);font-weight:400;vertical-align:top}
+table.cmp td:first-child,table.cmp th:first-child{text-align:left;color:var(--mut)}
+table.cmp .d{display:block;font-size:10px;color:var(--mut)}
+svg.ch{width:100%;flex:1;min-height:110px;display:block;overflow:visible}
+#map{flex:1;min-height:300px;border-radius:var(--rs);overflow:hidden;background:var(--soft)}
+.maplibregl-ctrl-attrib{font-family:var(--font);font-size:10px}
+.empty{flex:1;display:grid;place-items:center;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:var(--rs);padding:12px;font-size:12px;min-height:90px}
+[data-v=C] .empty{border-style:dashed;border-width:1.5px}
+.toast{position:fixed;right:16px;bottom:84px;max-width:min(420px,calc(100vw - 32px));background:var(--pri);color:var(--pri-ink);border-radius:var(--r);padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.25);z-index:5;font-size:12px}
+.toast button{background:transparent;color:inherit;border-color:currentColor;min-height:32px;opacity:.9}
+@media (max-width:600px){.toast{left:16px;right:16px;bottom:84px}}
+/* prototype chrome */
+#proto{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:9;background:#111;color:#ddd;border-radius:14px;padding:6px;display:flex;gap:4px;flex-wrap:wrap;justify-content:center;box-shadow:0 6px 24px #0007;font:11px/1 "IBM Plex Mono",monospace;max-width:calc(100vw - 16px)}
+#proto .g{display:flex;gap:2px;background:#222;border-radius:10px;padding:2px;align-items:center}
+#proto button{background:transparent;color:#bbb;border:0;min-height:28px;padding:2px 8px;border-radius:8px;font:inherit}
+#proto button.on{background:#fff;color:#111}
+#proto .lbl{padding:0 8px;color:#fff;font-weight:600}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div id="proto"></div>
+<script>
+const SPD=[13.3,16.1,22.1,20.4,27.6,31.4,31.5,31.9,40.0,36.2,33.3,34.0,31.9,34.6,31.6,31.9,27.7,31.0,31.7,31.1,29.2,33.6,30.8,26.9,3.5,21.9,31.6,23.5,22.9,22.7,34.0,30.6,27.3,24.4,25.1,32.4,23.0,13.2,31.3,25.1,30.5,23.8,30.0,27.2,29.8,25.3,26.2,29.1,32.1,27.3,27.5,27.6,25.4,29.4,29.7,28.4,21.1,21.7,19.5,22.8,21.5,29.1,28.2,27.0,28.6,27.8,27.5,21.7,14.7,8.8,22.7,27.7,22.8,27.5,25.3,27.7,25.7,27.2,27.8,29.1,30.2,30.0,28.9,28.2,21.5,17.5,25.0,26.4,26.4,27.6,27.5,26.0,24.3,27.9,27.3,24.7,23.7,28.4,4.0,19.1,21.6,19.0,24.6,24.8,25.1,24.8,23.8,27.7,27.1,26.0,24.3,26.4,25.9,21.7,26.1,21.2,22.1,21.8,22.4,23.0,25.1];
+const HR=[145,142,146,148,151,160,160,161,174,180,182,183,180,179,183,188,180,182,187,181,181,187,186,179,168,155,171,167,163,163,183,183,180,175,175,183,180,153,173,173,180,170,180,180,183,178,181,183,192,187,185,185,180,184,179,180,168,163,164,166,160,168,169,168,173,171,169,166,164,157,160,164,156,158,162,165,163,161,161,166,170,170,167,166,161,153,162,160,160,169,172,172,173,177,180,174,172,178,144,153,157,157,169,171,169,170,164,173,178,172,176,175,175,173,173,167,167,167,170,171,172];
+const shift=(a,k,o)=>a.map((_,i)=>+(a[(i+o)%a.length]*k).toFixed(1));
+const FILES=[
+ {k:'A',c:'var(--f1)',hex:'#E69F00',label:'26 Dec · Ride · 47.1 km',name:'ROCKBROSM1PRO5E3C5-20261226183040.fit',st:[47.14,'1:48:29',26.1,40.2,170],spd:SPD,hr:HR,dash:[]},
+ {k:'B',c:'var(--f2)',hex:'#56B4E9',label:'19 Dec · Ride · 38.9 km',name:'ROCKBROSM1PRO5E3C5-20261219071502.fit',st:[38.92,'1:35:10',24.5,36.8,158],spd:shift(SPD,.92,9),hr:shift(HR,.93,9),dash:[6,3],warn:'Incomplete file: data ends at 1:12:40'},
+ {k:'C',c:'var(--f3)',hex:'#009E73',label:'12 Dec · Ride · 52.4 km',name:'ROCKBROSM1PRO5E3C5-20261212062210.fit',st:[52.40,'2:01:44',25.8,38.1,163],spd:shift(SPD,1.03,21),hr:shift(HR,.96,21),dash:[2,3]},
+ {k:'D',c:'var(--f4)',hex:'#D55E00',label:'5 Dec · Ride · 31.0 km',name:'ROCKBROSM1PRO5E3C5-20261205064401.fit',st:[31.02,'1:14:58',24.8,35.0,166],spd:shift(SPD,.97,33),hr:shift(HR,.98,33),dash:[8,3,2,3]},
+];
+const T={en:{edit:'Edit',open:n=>`${n} files open`,summary:'Summary',map:'Route map',speed:'Speed',hr:'Heart rate',power:'Power',nopower:'No power data in this file',dist:'Distance',moving:'Moving',avg:'Avg speed',max:'Max speed',ahr:'Avg HR',kcal:'Calories',add:'+ Add file to compare',primary:'primary',toast:'Not added: run.fit is running, open files are cycling.',undo:'Details',cropped:'A cropped: 16.1 km beyond the primary file not shown',computed:'Computed by f1t'},
+ th:{edit:'แก้ไข',open:n=>`เปิดอยู่ ${n} ไฟล์`,summary:'สรุป',map:'แผนที่เส้นทาง',speed:'ความเร็ว',hr:'อัตราการเต้นหัวใจ',power:'กำลัง',nopower:'ไม่มีข้อมูลกำลังในไฟล์นี้',dist:'ระยะทาง',moving:'เวลาเคลื่อนที่',avg:'ความเร็วเฉลี่ย',max:'ความเร็วสูงสุด',ahr:'ชีพจรเฉลี่ย',kcal:'แคลอรี',add:'+ เพิ่มไฟล์เพื่อเปรียบเทียบ',primary:'หลัก',toast:'ไม่ได้เพิ่ม: run.fit เป็นการวิ่ง แต่ไฟล์ที่เปิดอยู่เป็นปั่นจักรยาน',undo:'รายละเอียด',cropped:'A ถูกตัด: ส่วนที่เกินไฟล์หลัก 16.1 กม. ไม่แสดง',computed:'คำนวณโดย f1t'}};
+const VN={A:'Paper · warm, hairline, flat',B:'Graphite · cool, filled cards, soft depth',C:'Grid · stark, ruled, square'};
+const q=new URLSearchParams(location.search);
+const st={v:q.get('variant')||'A',theme:q.get('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),lang:q.get('lang')||'en',n:+(q.get('files')||2),casing:q.get('casing')!=='0',open:q.get('open')!=='0'};
+
+function chart(key){const fs=FILES.slice(0,st.n);const all=fs.flatMap(f=>f[key]);const lo=Math.min(...all),hi=Math.max(...all);const cur=43;
+ const lines=fs.map(f=>{const a=f[key];const pts=a.map((v,i)=>`${(i/(a.length-1)*300).toFixed(1)},${(96-(v-lo)/(hi-lo||1)*88).toFixed(1)}`).join(' ');const col=st.n>1?f.c:'var(--ink)';
+   return `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.7" vector-effect="non-scaling-stroke" stroke-linejoin="round" ${f.dash.length&&st.n>1?`stroke-dasharray="${f.dash.join(' ')}"`:''}/>`}).join('');
+ const x=cur/(SPD.length-1)*300;
+ return `<svg class="ch" viewBox="0 0 300 100" preserveAspectRatio="none"><line x1="0" x2="300" y1="96" y2="96" stroke="var(--line)"/><line x1="0" x2="300" y1="52" y2="52" stroke="var(--line)" stroke-dasharray="2 3" opacity=".7"/>${lines}<line x1="${x}" x2="${x}" y1="0" y2="100" stroke="var(--mut)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
+ <div class="small" style="display:flex;justify-content:space-between"><span>0 km</span><span>${st.n>1?FILES[0].k+' · ':''}16.4 km</span><span>47.1 km</span></div>`}
+function readout(key,u){const fs=FILES.slice(0,st.n);return `<span class="ro">${fs.map(f=>`<span style="color:${st.n>1?f.c:'var(--ink)'}">${st.n>1?f.k+' ':''}${f[key][43]}<span class="mut"> ${u}</span></span>`).join('')}</span>`}
+function summary(t){if(st.n===1){const s=FILES[0].st;const it=[[t.dist,s[0].toFixed(2),'km'],[t.moving,s[1],''],[t.avg,s[2].toFixed(1),'km/h'],[t.max,s[3].toFixed(1),'km/h'],[t.ahr,s[4],'bpm'],[t.kcal,'≈ 1,214','kcal']];
+  return `<div class="stats">${it.map(([k,v,u])=>`<div><div class="k">${k}</div><div class="v">${String(v).startsWith('≈')?`<span class="approx" title="${t.computed}">≈</span>${String(v).slice(1)}`:v} <small>${u}</small></div></div>`).join('')}</div>`}
+ const fs=FILES.slice(0,st.n);const rows=[[t.dist+' km',0,2],[t.moving,1],[t.avg,2,1],[t.ahr,4,0]];
+ return `<table class="cmp"><tr><th></th>${fs.map(f=>`<th><span class="dot" style="background:${f.c};width:20px;height:20px">${f.k}</span></th>`).join('')}</tr>${rows.map(([l,i,dp])=>`<tr><td>${l}</td>${fs.map((f,j)=>{const v=f.st[i];if(dp===undefined)return `<td>${v}</td>`;const d=(v-fs[0].st[i]);return `<td>${v.toFixed(dp)}${j?`<span class="d">${d>0?'+':''}${d.toFixed(dp)}</span>`:''}</td>`}).join('')}</tr>`).join('')}</table>`}
+
+function render(){
+ const t=T[st.lang];const d=document.documentElement;d.dataset.v=st.v;d.dataset.theme=st.theme;d.lang=st.lang;
+ const fs=FILES.slice(0,st.n);const col=f=>st.n>1?f.c:'var(--ink)';
+ const head=st.n===1
+  ?`<div class="fh"><span class="dot" style="background:var(--ink);color:var(--bg)">A</span><div class="fl"><div style="font-weight:500">${fs[0].label}</div><div class="small">${fs[0].name}</div></div><button class="icon" title="Change">⇄</button><button class="icon" title="Remove">×</button><button class="icon" title="Add">+</button></div>`
+  :st.open
+   ?`<div class="fh" data-a="tog" style="cursor:pointer"><span class="stack">${fs.map(f=>`<span class="dot" style="background:${f.c}">${f.k}</span>`).join('')}</span><div style="font-weight:500;flex:1">${t.open(st.n)}</div><span class="mut">▴</span></div>${fs.map((f,i)=>`<div class="fr"><span class="dot" style="background:${f.c}">${f.k}</span><div class="fl"><div style="font-weight:500">${f.label} ${i===0?`<span class="tag">${t.primary}</span>`:''}</div><div class="small">${f.name}</div>${f.warn?`<div style="margin-top:4px"><span class="warn">⚠ ${f.warn}</span></div>`:''}</div><button class="icon">⋯</button></div>`).join('')}<div class="fr" style="justify-content:center"><button style="border:0;background:transparent;width:100%;justify-content:center">${t.add}</button></div>`
+   :`<div class="fh" data-a="tog" style="cursor:pointer"><span class="dot" style="background:${fs[0].c}">A</span><div class="fl"><div style="font-weight:500">${fs[0].label}</div><div class="small">${fs[0].name}</div></div><span class="tag" style="color:var(--ink)">+${st.n-1}</span><span class="stack">${fs.slice(1).map(f=>`<span class="dot" style="background:${f.c};width:16px;height:16px;font-size:9px">${f.k}</span>`).join('')}</span><span class="mut">▾</span></div>`;
+ document.getElementById('app').innerHTML=`
+ <header class="bar"><span class="word">f1t</span><span class="sp"></span><button>${t.edit}</button><button class="icon" title="Settings">⚙</button></header>
+ <div class="fc">${head}</div>
+ <main class="grid">
+  <section class="p s2"><div class="ph">${t.summary}</div><div class="pb">${summary(t)}</div></section>
+  <section class="p s2 r2"><div class="ph">${t.map}</div><div class="pb"><div id="map"></div></div></section>
+  <section class="p s2"><div class="ph">${t.speed} <span class="u">km/h</span>${readout('spd','')}</div><div class="pb">${chart('spd')}${st.n>1?`<div class="small" style="margin-top:6px">${t.cropped}</div>`:''}</div></section>
+  <section class="p s2"><div class="ph">${t.hr} <span class="u">bpm</span>${readout('hr','')}</div><div class="pb">${chart('hr')}</div></section>
+  <section class="p s2"><div class="ph">${t.power} <span class="u">W</span></div><div class="pb"><div class="empty">${t.nopower}</div></div></section>
+ </main>
+ <div class="toast"><span style="flex:1">${t.toast}</span><button>${t.undo}</button></div>`;
+ document.querySelector('[data-a=tog]')?.addEventListener('click',()=>{st.open=!st.open;render()});
+ mountMap();bar();
+ try{history.replaceState(null,'','?'+new URLSearchParams({variant:st.v,theme:st.theme,lang:st.lang,files:st.n,casing:st.casing?1:0,open:st.open?1:0}))}catch(e){}
+}
+/* synthetic loops around Central Park, NYC (public place, not the user's ride) */
+function loop(i){const c=[-73.9654+i*.0012,40.7826-i*.0009];const p=[];for(let t=0;t<=1.0001;t+=.01){const a=t*Math.PI*2;const r=1+.18*Math.sin(a*3+i)+.08*Math.sin(a*7+i*2);p.push([c[0]+Math.cos(a)*.0105*r,c[1]+Math.sin(a)*.0215*r])}return p}
+let map;
+function mountMap(){
+ const el=document.getElementById('map');if(!window.maplibregl){el.innerHTML='<div class="empty" style="height:100%">Map background unavailable</div>';return}
+ const style=`https://tiles.openfreemap.org/styles/${st.theme==='dark'?'dark':'liberty'}`;
+ if(map){map.remove();map=null}
+ map=new maplibregl.Map({container:el,style,center:[-73.9654,40.7826],zoom:13.2,attributionControl:{compact:true},cooperativeGestures:false});
+ map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+ map.on('load',()=>{
+  const fs=FILES.slice(0,st.n);const casingCol=st.theme==='dark'?'#000':'#fff';
+  fs.forEach((f,i)=>{const id='t'+i;map.addSource(id,{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:loop(i)}}});
+   if(st.casing)map.addLayer({id:id+'c',type:'line',source:id,layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':casingCol,'line-width':7,'line-opacity':.95}});
+   const paint={'line-color':st.n>1?f.hex:(st.theme==='dark'?'#f2f2f2':'#151515'),'line-width':3.5};if(f.dash.length&&st.n>1)paint['line-dasharray']=f.dash.map(v=>v/2.5);
+   map.addLayer({id,type:'line',source:id,layout:{'line-join':'round','line-cap':'round'},paint});
+   const pt=loop(i)[43];map.addSource(id+'m',{type:'geojson',data:{type:'Feature',geometry:{type:'Point',coordinates:pt}}});
+   map.addLayer({id:id+'m',type:'circle',source:id+'m',paint:{'circle-radius':6,'circle-color':st.n>1?f.hex:'#151515','circle-stroke-width':2.5,'circle-stroke-color':casingCol}})});
+  const s=loop(0)[0];map.addSource('start',{type:'geojson',data:{type:'Feature',geometry:{type:'Point',coordinates:s}}});
+  map.addLayer({id:'start',type:'circle',source:'start',paint:{'circle-radius':5,'circle-color':casingCol,'circle-stroke-width':3,'circle-stroke-color':st.theme==='dark'?'#fff':'#000'}});
+ });
+}
+function bar(){const g=(items,cur,k)=>`<span class="g">${items.map(([v,l])=>`<button class="${String(cur)===String(v)?'on':''}" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</span>`;
+ document.getElementById('proto').innerHTML=`<span class="g"><button data-cyc="-1">←</button><span class="lbl">${st.v} · ${VN[st.v]}</span><button data-cyc="1">→</button></span>`
+ +g([['light','Light'],['dark','Dark']],st.theme,'theme')+g([['en','EN'],['th','TH']],st.lang,'lang')+g([[1,'1 file'],[2,'2'],[4,'4 files']],st.n,'n')+g([[1,'Track outline on'],[0,'off']],st.casing?1:0,'casing');}
+const V=['A','B','C'];const cyc=d=>{st.v=V[(V.indexOf(st.v)+d+3)%3];render()};
+document.getElementById('proto').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cyc)return cyc(+b.dataset.cyc);const k=b.dataset.k,v=b.dataset.v;st[k]=k==='n'?+v:k==='casing'?v==='1':v;render()});
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')cyc(-1);if(e.key==='ArrowRight')cyc(1)});
+render();
+</script>
+</body>
+</html>
