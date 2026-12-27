@@ -95,15 +95,16 @@ Source: [Research: panel grid](https://github.com/pwn233/f1t/issues/3), [Prototy
 - **Size limits:** Route map and Summary min 2 cols × 3 rows on any grid of 2+ columns; Details min 2 rows; charts and placeholders 1×1 up to 8 rows. S/M/L presets clamp to these.
 - **Default order (every width):** Summary → Route map → Speed → Heart rate → Elevation → Power → Cadence → Temperature → Grade → Details. Zones (when present) after Heart rate at 2×2; extra field charts 2×2 just above Details.
 
-| Panel | Wide (6) | Desktop (4) | Tablet (2) | Phone (2) |
-|---|---|---|---|---|
-| Summary | 2×3 | 2×3 | 2×3 | 2×3 |
-| Route map | 2×5 | 2×5 | 2×4 | 2×3 |
-| Speed, Heart rate, Elevation | 2×2 | 2×2 | 2×2 | 2×2 |
-| Power, Cadence, Temperature, Grade | 1×2 | 1×2 | 1×2 | 1×2 |
-| Details | 4×3 | 4×3 | 2×3 | 2×3 |
+| Panel                              | Wide (6) | Desktop (4) | Tablet (2) | Phone (2) |
+| ---------------------------------- | -------- | ----------- | ---------- | --------- |
+| Summary                            | 2×3      | 2×3         | 2×3        | 2×3       |
+| Route map                          | 2×5      | 2×5         | 2×4        | 2×3       |
+| Speed, Heart rate, Elevation       | 2×2      | 2×2         | 2×2        | 2×2       |
+| Power, Cadence, Temperature, Grade | 1×2      | 1×2         | 1×2        | 1×2       |
+| Details                            | 4×3      | 4×3         | 2×3        | 2×3       |
 
 **Build notes (found in the prototype):**
+
 - react-grid-layout's CSS hides resize handles (`opacity: 0`) until `:hover`, so they are invisible on touch. Override: `.react-grid-item > .react-resizable-handle.grip { opacity: 1 }`.
 - `Responsive` does not fire `onBreakpointChange` for the initial breakpoint; derive the breakpoint from the measured width.
 - Pass `enableUserSelectHack: false` and use `user-select: none` on the grid while editing.
@@ -128,19 +129,19 @@ Source: [Prototype: visual design language](https://github.com/pwn233/f1t/issues
 
 Warm off-white, hairline borders, flat (no shadows), compact.
 
-| Token | Light | Dark |
-|---|---|---|
-| background / card | `#f7f6f2` | `#161614` |
-| foreground (ink) | `#1c1b19` | `#ecebe6` |
-| muted text | `#716F68` | `#8f8d86` |
-| border (1 px hairline) | `#dcdad3` | `#34332f` |
-| soft fill | `#efede6` | `#21201d` |
-| primary button | ink fill, background text | ink fill, background text |
-| warning text / fill | `#a15c00` / `#fbefdc` | `#f0b35a` / `#2f2416` |
-| file A (orange) | `#BD8300` | `#E69F00` |
-| file B (sky blue) | `#1D96DB` | `#56B4E9` |
-| file C (green) | `#009E73` | `#009E73` |
-| file D (vermillion) | `#D55E00` | `#D55E00` |
+| Token                  | Light                     | Dark                      |
+| ---------------------- | ------------------------- | ------------------------- |
+| background / card      | `#f7f6f2`                 | `#161614`                 |
+| foreground (ink)       | `#1c1b19`                 | `#ecebe6`                 |
+| muted text             | `#716F68`                 | `#8f8d86`                 |
+| border (1 px hairline) | `#dcdad3`                 | `#34332f`                 |
+| soft fill              | `#efede6`                 | `#21201d`                 |
+| primary button         | ink fill, background text | ink fill, background text |
+| warning text / fill    | `#a15c00` / `#fbefdc`     | `#f0b35a` / `#2f2416`     |
+| file A (orange)        | `#BD8300`                 | `#E69F00`                 |
+| file B (sky blue)      | `#1D96DB`                 | `#56B4E9`                 |
+| file C (green)         | `#009E73`                 | `#009E73`                 |
+| file D (vermillion)    | `#D55E00`                 | `#D55E00`                 |
 
 - **Non-colour cues per file:** letter A–D and dash pattern (solid, dashed, dotted, dash-dot) on charts and map.
 - **Shape and density:** radius 6 px cards / 4 px controls; panel padding 10 px; grid gap 8 px; 40 px min control height; 44 px for the grip and primary touch targets.
@@ -161,22 +162,22 @@ Source: [Grilling: performance and accessibility targets](https://github.com/pwn
 
 Source: [Research: stack facts](https://github.com/pwn233/f1t/issues/6), [Grilling: toolchain](https://github.com/pwn233/f1t/issues/15), [Research: FIT decoding](https://github.com/pwn233/f1t/issues/2).
 
-| Area | Choice |
-|---|---|
-| Runtime / package manager | **bun only** (1.5.x); no Node on the dev machine. CI uses `oven-sh/setup-bun`. |
-| Build | Vite 8, `@vitejs/plugin-react` 6, React 19.3 |
-| Language / lint / format | TypeScript 7 (no `baseUrl`; `paths: { "@/*": ["./src/*"] }`), oxlint, oxfmt |
-| UI | shadcn (`"style": "base-nova"`, Base UI primitives, manual install pattern), `@base-ui/react`, Tailwind 4 via `@tailwindcss/vite`, `cn` package; `isolation: isolate` on the app root; use `render` not `asChild` |
-| State | Zustand; layout and settings persisted to localStorage (keys prefixed `f1t:`); open files in IndexedDB (prefixed `f1t:`) |
-| FIT decoding | `fit-file-parser` pinned exactly (7.2.0, never below 6.2.8), in a Web Worker behind an f1t-owned adapter producing f1t's own columnar activity model; `includeUnmappedMessages: true`; truncated-file header patch |
-| Charts | uPlot 1.6.x with a thin custom hook; `cursor.sync`; custom touch scrub plugin |
-| Map | MapLibre GL JS 6.x (+ worker URL via Vite `?worker&url`), OpenFreeMap |
-| i18n | hand-rolled typed EN/TH dictionary + React context |
-| Fonts | Fontsource, self-hosted: `@fontsource/ibm-plex-mono` + `@fontsource/ibm-plex-sans-thai`, `latin-*` and `thai-*` subsets, weights 400/500/700 |
-| Theme | shadcn Vite `ThemeProvider` (light/dark/system) + inline pre-paint script in `index.html` |
-| PWA | `vite-plugin-pwa` 2 with `injectManifest`; precache must include `woff2` and the MapLibre worker; manifest `file_handlers` (`.fit`, `application/octet-stream`), `launch_handler`, `share_target` (Chromium only; picker and drag-and-drop stay primary) |
-| Routing | none (hash routing if ever needed) |
-| Deploy | GitHub Pages via Actions from `main`, `base: '/f1t/'`; official configure/upload/deploy-pages actions |
+| Area                      | Choice                                                                                                                                                                                                                                                   |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Runtime / package manager | **bun only** (1.5.x); no Node on the dev machine. CI uses `oven-sh/setup-bun`.                                                                                                                                                                           |
+| Build                     | Vite 8, `@vitejs/plugin-react` 6, React 19.3                                                                                                                                                                                                             |
+| Language / lint / format  | TypeScript 7 (no `baseUrl`; `paths: { "@/*": ["./src/*"] }`), oxlint, oxfmt                                                                                                                                                                              |
+| UI                        | shadcn (`"style": "base-nova"`, Base UI primitives, manual install pattern), `@base-ui/react`, Tailwind 4 via `@tailwindcss/vite`, `cn` package; `isolation: isolate` on the app root; use `render` not `asChild`                                        |
+| State                     | Zustand; layout and settings persisted to localStorage (keys prefixed `f1t:`); open files in IndexedDB (prefixed `f1t:`)                                                                                                                                 |
+| FIT decoding              | `fit-file-parser` pinned exactly (7.2.0, never below 6.2.8), in a Web Worker behind an f1t-owned adapter producing f1t's own columnar activity model; `includeUnmappedMessages: true`; truncated-file header patch                                       |
+| Charts                    | uPlot 1.6.x with a thin custom hook; `cursor.sync`; custom touch scrub plugin                                                                                                                                                                            |
+| Map                       | MapLibre GL JS 6.x (+ worker URL via Vite `?worker&url`), OpenFreeMap                                                                                                                                                                                    |
+| i18n                      | hand-rolled typed EN/TH dictionary + React context                                                                                                                                                                                                       |
+| Fonts                     | Fontsource, self-hosted: `@fontsource/ibm-plex-mono` + `@fontsource/ibm-plex-sans-thai`, `latin-*` and `thai-*` subsets, weights 400/500/700                                                                                                             |
+| Theme                     | shadcn Vite `ThemeProvider` (light/dark/system) + inline pre-paint script in `index.html`                                                                                                                                                                |
+| PWA                       | `vite-plugin-pwa` 2 with `injectManifest`; precache must include `woff2` and the MapLibre worker; manifest `file_handlers` (`.fit`, `application/octet-stream`), `launch_handler`, `share_target` (Chromium only; picker and drag-and-drop stay primary) |
+| Routing                   | none (hash routing if ever needed)                                                                                                                                                                                                                       |
+| Deploy                    | GitHub Pages via Actions from `main`, `base: '/f1t/'`; official configure/upload/deploy-pages actions                                                                                                                                                    |
 
 ## 11. Testing and CI
 
