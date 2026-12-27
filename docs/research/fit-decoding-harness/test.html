@@ -1,0 +1,60 @@
+<!doctype html>
+<meta charset="utf-8">
+<pre id="out">running</pre>
+<script src="lib-ffp.out.js"></script>
+<script src="lib-sdk.out.js"></script>
+<script>
+const FILES = ['rockbros.fit','synth_6500.fit','synth_10h.fit','synth_24h.fit','synth_compressed.fit','synth_dev.fit','synth_badcrc.fit','synth_truncated.fit'];
+const res = { ua: navigator.userAgent, files: {} };
+const median = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
+function summ(o) {
+  const r = {};
+  for (const k of Object.keys(o)) { const v = o[k]; if (Array.isArray(v)) r[k] = v.length; }
+  return r;
+}
+async function main() {
+  for (const f of FILES) {
+    const buf = await (await fetch('data/' + f)).arrayBuffer();
+    const e = { bytes: buf.byteLength };
+    // fit-file-parser
+    for (const [label, opts] of [['ffp_default', {}], ['ffp_force_false', { force: false }]]) {
+      try {
+        const n = f === 'synth_24h.fit' ? 3 : 10;
+        await new FFP(opts).parseAsync(buf); // warmup
+        const times = [];
+        let data;
+        for (let i = 0; i < n; i++) { const t = performance.now(); data = await new FFP(opts).parseAsync(buf); times.push(performance.now() - t); }
+        const rec = data.records && data.records[Math.floor(data.records.length / 2)];
+        e[label] = { medianMs: +median(times).toFixed(1), minMs: +Math.min(...times).toFixed(1), counts: summ(data), recordKeys: rec ? Object.keys(rec) : null, sample: rec ? JSON.parse(JSON.stringify(rec)) : null };
+        if (f === 'synth_dev.fit' || f === 'synth_compressed.fit') e[label].records = JSON.parse(JSON.stringify(data.records));
+        if (f === 'rockbros.fit' && label === 'ffp_default') { e.ffp_session = JSON.parse(JSON.stringify(data.sessions)); e.ffp_keys = Object.keys(data); e.ffp_file_id = JSON.parse(JSON.stringify(data.file_ids || data.file_id)); }
+      } catch (err) { e[label] = { error: String((err && err.message) || err) }; }
+    }
+    // Garmin SDK: functional check only, no timing (licence clause 2f forbids benchmarking)
+    try {
+      const d = new SDK.Decoder(SDK.Stream.fromArrayBuffer(buf));
+      const isFit = d.isFIT();
+      const integ = d.checkIntegrity();
+      const { messages, errors } = d.read();
+      const rec = messages.recordMesgs && messages.recordMesgs[Math.floor(messages.recordMesgs.length / 2)];
+      e.sdk = { isFit, integ, errors: errors.map(x => String(x.message || x)), counts: summ(messages), recordKeys: rec ? Object.keys(rec) : null, sample: rec ? JSON.parse(JSON.stringify(rec)) : null };
+      if (f === 'synth_dev.fit' || f === 'synth_compressed.fit') e.sdk.records = JSON.parse(JSON.stringify(messages.recordMesgs || []));
+      if (f === 'rockbros.fit') { e.sdk_session = JSON.parse(JSON.stringify(messages.sessionMesgs)); e.sdk_keys = Object.keys(messages); }
+    } catch (err) { e.sdk = { thrown: String((err && err.message) || err) }; }
+    res.files[f] = e;
+  }
+  // worker test for ffp
+  const w = new Worker('worker-ffp.out.js');
+  res.worker = {};
+  for (const f of ['rockbros.fit', 'synth_10h.fit']) {
+    const buf = await (await fetch('data/' + f)).arrayBuffer();
+    const t0 = performance.now();
+    const r = await new Promise((ok) => { w.onmessage = (m) => ok(m.data); w.postMessage({ buf, opts: { force: false } }, [buf]); });
+    res.worker[f] = { ok: r.ok, parseMsInWorker: +r.parseMs.toFixed(1), roundTripMs: +(performance.now() - t0).toFixed(1), err: r.err, nrecords: r.data && r.data.records && r.data.records.length };
+  }
+  if (performance.memory) res.heapMB = Math.round(performance.memory.usedJSHeapSize / 1048576);
+  document.getElementById('out').textContent = 'DONE';
+  await fetch('/result', { method: 'POST', body: JSON.stringify(res) });
+}
+main().catch(async err => { await fetch('/result', { method: 'POST', body: JSON.stringify({ error: String(err), stack: err && err.stack }) }); });
+</script>

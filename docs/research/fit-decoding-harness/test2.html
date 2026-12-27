@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<script src="lib-ffp.out.js"></script>
+<script>
+async function main() {
+  const res = {};
+  const buf = await (await fetch('data/synth_truncated.fit')).arrayBuffer();
+  const u8 = new Uint8Array(buf.slice(0));
+  const dv = new DataView(u8.buffer);
+  // patch declared data size to what is actually present (file has no CRC trailer)
+  dv.setUint32(4, u8.length - 14, true);
+  for (const [label, opts] of [['patched_force_true', {}], ['patched_force_true_strictfalse', { force: true, strict: false }], ['patched_force_false', { force: false }]]) {
+    try {
+      const d = await new FFP(opts).parseAsync(u8.buffer.slice(0));
+      res[label] = { records: d.records.length, sessions: d.sessions.length };
+    } catch (e) { res[label] = { error: String((e && e.message) || e) }; }
+  }
+  // also the real rockbros file truncated at 60% with patched header
+  const rb = new Uint8Array(await (await fetch('data/rockbros.fit')).arrayBuffer());
+  const cut = rb.slice(0, Math.floor(rb.length * 0.6));
+  new DataView(cut.buffer).setUint32(4, cut.length - 14, true);
+  try {
+    const d = await new FFP({}).parseAsync(cut.buffer);
+    res.rockbros_cut = { records: d.records.length, last: d.records[d.records.length - 1] && d.records[d.records.length - 1].timestamp };
+  } catch (e) { res.rockbros_cut = { error: String((e && e.message) || e) }; }
+  await fetch('/result', { method: 'POST', body: JSON.stringify(res) });
+}
+main().catch(async err => { await fetch('/result', { method: 'POST', body: JSON.stringify({ error: String(err) }) }); });
+</script>
