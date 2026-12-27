@@ -1,0 +1,246 @@
+<!doctype html>
+<!--
+  PROTOTYPE, throwaway. Wireframes for the ticket "Prototype: wireframes for Landing, Viewer and Settings"
+  (https://github.com/pwn233/f1t/issues/12).
+  Three structurally different screen structures, switchable via ?variant=A|B|C and the floating bar.
+  Open this file directly in a browser. Metric shapes come from the sample ride; the GPS route is synthetic.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>f1t wireframes (prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9e9e6;--ink:#1b1b1b;--mut:#777;--line:#c9c9c4;--card:#fff;--soft:#f4f4f1;--A:#E69F00;--B:#0072B2;--hl:#111}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);font:13px/1.4 "IBM Plex Mono","IBM Plex Sans Thai",ui-monospace,monospace;color:var(--ink)}
+#stage{padding:12px 16px 40px;display:flex;flex-direction:column;align-items:center;gap:8px}
+#meta{color:var(--mut);font-size:12px}
+#scaler{transform-origin:top left}
+.frame{background:var(--card);border:1px solid #999;border-radius:14px;overflow:hidden;position:relative;box-shadow:0 8px 30px #0002}
+.frame.phone{border-radius:28px}
+.gframe>.app{height:100%}
+.app{min-height:100%;display:flex;flex-direction:column;position:relative}
+button,.btn{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn.pri{background:var(--hl);color:#fff;border-color:var(--hl)}
+.btn.ghost{border-color:transparent;background:transparent}
+.icon{width:36px;justify-content:center;padding:0}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);min-height:56px}
+.word{font-weight:600;font-size:16px;letter-spacing:-.02em}
+.sp{flex:1}
+.mut{color:var(--mut)}
+.sm{font-size:11px}
+.note{font-size:11px;color:var(--mut)}
+/* chips */
+.strip{display:flex;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--soft)}
+.chips{display:flex;gap:8px;overflow-x:auto;flex:1;scrollbar-width:none}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 10px 4px 4px;min-height:40px;white-space:nowrap}
+.dot{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-weight:600;font-size:11px;flex:none}
+.fld{flex:1;display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 6px 6px 8px;min-height:48px;min-width:0}
+.fld .t{min-width:0;overflow:hidden}
+.fld .t div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* grid */
+.grid{display:grid;gap:10px;padding:12px;grid-auto-rows:minmax(150px,auto);flex:1;align-content:start}
+.p{border:1px solid var(--line);border-radius:10px;background:var(--card);display:flex;flex-direction:column;min-width:0;position:relative}
+.ph{display:flex;align-items:center;gap:6px;padding:8px 10px;font-weight:500;font-size:12px}
+.ph .u{color:var(--mut);font-weight:400}
+.pb{flex:1;padding:0 10px 10px;display:flex;flex-direction:column;min-height:0}
+.edit .p{border-style:dashed;border-color:#888;background:#fbfbf9}
+.handle{cursor:grab;color:var(--mut);font-size:14px;width:24px;height:24px;display:grid;place-items:center;border-radius:6px;background:var(--soft)}
+.grip{position:absolute;right:2px;bottom:2px;width:24px;height:24px;display:grid;place-items:end;padding:3px;cursor:nwse-resize}
+.grip::after{content:"";width:12px;height:12px;border-right:3px solid #555;border-bottom:3px solid #555;border-radius:0 0 3px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px 12px}
+.stat .k{font-size:10px;color:var(--mut)}
+.stat .v{font-size:16px;font-weight:500}
+.stat .v small{font-size:11px;color:var(--mut);font-weight:400}
+.cmp td,.cmp th{padding:3px 6px;text-align:right;font-weight:400;border-bottom:1px solid var(--soft)}
+.cmp th:first-child,.cmp td:first-child{text-align:left;color:var(--mut)}
+.cmp{border-collapse:collapse;width:100%;font-size:12px}
+svg.ch{width:100%;flex:1;min-height:70px;display:block}
+.map{flex:1;min-height:120px;border-radius:6px;background:repeating-linear-gradient(45deg,#f1f1ee 0 8px,#e9e9e5 8px 16px);position:relative;overflow:hidden}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.sec{border-top:1px solid var(--soft);padding:8px 0;display:flex;align-items:center;gap:8px}
+.sec .c{width:14px;color:var(--mut)}
+.dock{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 14px calc(10px + 14px);border-top:1px solid var(--line);background:var(--card);align-items:center}
+.toolbar{display:flex;gap:8px;padding:8px 14px;border-bottom:1px dashed #888;background:#fffbea;align-items:center;font-size:12px}
+.drop{border:2px dashed #999;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:32px 20px;background:var(--soft)}
+.arrow{font-size:28px;width:56px;height:56px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;background:var(--card)}
+.set{max-width:560px;width:100%;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:18px}
+.grp h4{margin:0 0 6px;font-size:11px;font-weight:500;color:var(--mut)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin-bottom:-1px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg span{padding:6px 10px;border-left:1px solid var(--line)}
+.seg span:first-child{border-left:0}
+.seg .on{background:var(--hl);color:#fff}
+.scrim{position:absolute;inset:0;background:#0004}
+.sheet{position:absolute;background:var(--card);box-shadow:0 0 30px #0003;display:flex;flex-direction:column}
+.side{display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--soft)}
+.fcard{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px;display:flex;flex-direction:column;gap:6px;border-left-width:5px}
+.tag{font-size:10px;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--mut)}
+.ann{position:absolute;background:#ffe9a8;border:1px solid #d9b84a;color:#5a4300;font-size:10px;padding:2px 6px;border-radius:4px;pointer-events:none;z-index:5;max-width:220px}
+/* prototype chrome */
+#bar{position:relative;margin:12px auto 0;width:fit-content;background:#111;color:#fff;border-radius:16px;padding:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;box-shadow:0 6px 24px #0006;z-index:99;max-width:calc(100vw - 24px);font-size:12px}
+#bar .g{display:flex;gap:2px;background:#222;border-radius:10px;padding:2px;align-items:center}
+#bar button{background:transparent;color:#ccc;border:0;min-height:30px;padding:4px 9px;border-radius:8px}
+#bar button.on{background:#fff;color:#111}
+#bar .lbl{padding:0 8px;color:#fff;font-weight:600}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="stage"><div id="meta"></div><div id="scaler"><div id="frame" class="frame"></div></div></div>
+<script>
+const S={"spd":[13.3,16.1,22.1,20.4,27.6,31.4,31.5,31.9,40.0,36.2,33.3,34.0,31.9,34.6,31.6,31.9,27.7,31.0,31.7,31.1,29.2,33.6,30.8,26.9,3.5,21.9,31.6,23.5,22.9,22.7,34.0,30.6,27.3,24.4,25.1,32.4,23.0,13.2,31.3,25.1,30.5,23.8,30.0,27.2,29.8,25.3,26.2,29.1,32.1,27.3,27.5,27.6,25.4,29.4,29.7,28.4,21.1,21.7,19.5,22.8,21.5,29.1,28.2,27.0,28.6,27.8,27.5,21.7,14.7,8.8,22.7,27.7,22.8,27.5,25.3,27.7,25.7,27.2,27.8,29.1,30.2,30.0,28.9,28.2,21.5,17.5,25.0,26.4,26.4,27.6,27.5,26.0,24.3,27.9,27.3,24.7,23.7,28.4,4.0,19.1,21.6,19.0,24.6,24.8,25.1,24.8,23.8,27.7,27.1,26.0,24.3,26.4,25.9,21.7,26.1,21.2,22.1,21.8,22.4,23.0,25.1],"hr":[145,142,146,148,151,160,160,161,174,180,182,183,180,179,183,188,180,182,187,181,181,187,186,179,168,155,171,167,163,163,183,183,180,175,175,183,180,153,173,173,180,170,180,180,183,178,181,183,192,187,185,185,180,184,179,180,168,163,164,166,160,168,169,168,173,171,169,166,164,157,160,164,156,158,162,165,163,161,161,166,170,170,167,166,161,153,162,160,160,169,172,172,173,177,180,174,172,178,144,153,157,157,169,171,169,170,164,173,178,172,176,175,175,173,173,167,167,167,170,171,172],"alt":[29.6,2.2,3.6,3.4,3.0,2.6,2.6,2.2,1.4,1.6,1.0,0.8,0.2,0.2,0.0,0.2,-0.2,-0.6,-1.0,-1.0,-1.4,-1.8,-1.8,-2.2,-2.6,-3.4,-3.8,-3.6,-3.8,-3.8,-3.8,-3.8,-4.0,-4.0,-4.0,-4.4,-4.2,-4.0,-4.0,-4.2,-4.0,-4.4,-3.8,-4.2,-4.2,-4.0,-4.4,-4.6,-5.0,-4.4,-4.4,-4.6,-4.8,-4.4,-4.6,-4.6,-3.4,-4.2,-4.2,-4.2,-4.2,-4.4,-4.4,-4.0,-4.4,-3.8,-4.6,-4.6,-4.4,-4.6,-5.6,-5.2,-5.0,-5.0,-5.0,-4.8,-4.6,-5.0,-5.0,-4.8,-4.6,-5.0,-4.6,-4.8,-4.6,-4.6,-4.6,-4.8,-4.6,-4.4,-4.4,-4.6,-4.4,-4.8,-4.8,-4.4,-4.4,-4.8,-4.4,-4.2,-4.6,-4.4,-4.4,-4.2,-4.4,-4.4,-4.4,-4.8,-4.8,-5.0,-4.8,-4.8,-4.6,-5.0,-5.2,-5.2,-5.0,-5.4,-5.0,-5.2,-4.6],"tmp":[31,31,31,31,31,31,31,31,31,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,29,28,28,28,28,28,29,29,29,29,29,29,29,29,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28]};
+// File B is synthetic: a shorter, slower ride for compare
+const shift=(a,k,d)=>a.map((_,i)=>+(a[(i+9)%a.length]*k+d).toFixed(1));
+const FILES=[
+ {k:'A',c:'var(--A)',label:'26 Dec · Ride · 47.1 km',name:'ROCKBROSM1PRO5E3C5-20261226183040.fit',st:{dist:'47.14',mov:'1:48:29',el:'2:54:31',avg:'26.1',max:'40.2',asc:'7',hr:'170',hrmax:'193',tmp:'28'},s:S},
+ {k:'B',c:'var(--B)',label:'19 Dec · Ride · 38.9 km',name:'ROCKBROSM1PRO5E3C5-20261219071502.fit',st:{dist:'38.92',mov:'1:35:10',el:'1:52:04',avg:'24.5',max:'36.8',asc:'12',hr:'158',hrmax:'181',tmp:'26'},
+  s:{spd:shift(S.spd,.92,0),hr:shift(S.hr,.93,0),alt:shift(S.alt,1,1.5),tmp:shift(S.tmp,1,-2)}},
+ {k:'C',c:'#009E73',label:'12 Dec · Ride · 52.4 km',name:'ROCKBROSM1PRO5E3C5-20261212062210.fit',st:{dist:'52.40',mov:'2:01:44',el:'2:20:15',avg:'25.8',max:'38.1',asc:'18',hr:'163',hrmax:'188',tmp:'25'},
+  s:{spd:shift(S.spd,1.03,-1),hr:shift(S.hr,.96,0),alt:shift(S.alt,1,3),tmp:shift(S.tmp,1,-3)}}
+];
+const WIDTHS={phone:390,tablet:820,desktop:1280,wide:1680};
+const HEIGHTS={phone:844,tablet:1100,desktop:860,wide:960};
+const COLS={phone:1,tablet:2,desktop:4,wide:6};
+const VNAMES={A2:'Stacked + collapsible files',A:'Stacked bars',B:'Single bar + sheets',C:'Roster sidebar'};
+const q=new URLSearchParams(location.search);
+const st={gal:q.get('gal')==='1',trig:q.get('trig')||'sum',one:q.get('one')||'plain',open:q.get('open')==='1',v:q.get('variant')||'A2',screen:q.get('screen')||'viewer',w:q.get('w')||'phone',files:+(q.get('files')||3),edit:q.get('edit')==='1',ann:q.get('ann')!=='0'};
+
+const esc=s=>s;
+function poly(arr,lo,hi,col,dash){const n=arr.length;const pts=arr.map((v,i)=>`${(i/(n-1)*300).toFixed(1)},${(78-(v-lo)/(hi-lo||1)*70).toFixed(1)}`).join(' ');return `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.6" vector-effect="non-scaling-stroke" ${dash?'stroke-dasharray="5 3"':''}/>`}
+function chart(key){const fs=FILES.slice(0,st.files);const all=fs.flatMap(f=>f.s[key]);const lo=Math.min(...all),hi=Math.max(...all);
+ return `<svg class="ch" viewBox="0 0 300 80" preserveAspectRatio="none"><line x1="0" y1="78" x2="300" y2="78" stroke="#ddd"/><line x1="0" y1="40" x2="300" y2="40" stroke="#eee"/>${fs.map((f,i)=>poly(f.s[key],lo,hi,st.files>1?f.c:'#222',i>0)).join('')}<line x1="120" y1="0" x2="120" y2="80" stroke="#999" stroke-dasharray="2 2"/></svg>
+ <div class="note" style="display:flex;justify-content:space-between"><span>0:00</span><span>cursor 0:43 (synced)</span><span>1:48</span></div>`}
+function track(i){const pts=[];for(let t=0;t<=1.001;t+=.01){const a=t*Math.PI*2;const r=60+18*Math.sin(a*3+i)+8*Math.sin(a*7);pts.push([150+r*Math.cos(a)*1.6+i*14,90+r*Math.sin(a)*.9+i*8])}return pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}
+function mapP(){const fs=FILES.slice(0,st.files);return `<div class="map"><svg viewBox="0 0 300 180" preserveAspectRatio="xMidYMid meet">${fs.map((f,i)=>`<polyline points="${track(i)}" fill="none" stroke="${st.files>1?f.c:'#222'}" stroke-width="3" ${i?'stroke-dasharray="6 4"':''} stroke-linejoin="round"/>`).join('')}<circle cx="246" cy="96" r="5" fill="#fff" stroke="#111" stroke-width="2"/></svg><span class="note" style="position:absolute;right:6px;bottom:4px">© OpenFreeMap / OSM</span><span style="position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:4px"><span class="btn icon" style="min-height:28px;width:28px">+</span><span class="btn icon" style="min-height:28px;width:28px">−</span></span></div>`}
+function summary(){if(st.files===1){const s=FILES[0].st;const it=[['Distance',s.dist,'km'],['Moving',s.mov,''],['Elapsed',s.el,''],['Avg speed',s.avg,'km/h'],['Max speed',s.max,'km/h'],['Ascent',s.asc,'m'],['Avg HR',s.hr,'bpm'],['Max HR',s.hrmax,'bpm'],['Avg temp',s.tmp,'°C']];return `<div class="stats">${it.map(([k,v,u])=>`<div class="stat"><div class="k">${k}</div><div class="v">${v} <small>${u}</small></div></div>`).join('')}</div>`}
+ const rows=[['Distance km','dist'],['Moving','mov'],['Avg km/h','avg'],['Max km/h','max'],['Ascent m','asc'],['Avg HR','hr'],['Avg °C','tmp']];
+ const OF=FILES.slice(0,st.files);return `<table class="cmp"><tr><th></th>${OF.map(f=>`<th><span class="dot" style="background:${f.c};width:18px;height:18px">${f.k}</span></th>`).join('')}${OF.length===2?'<th>Δ</th>':''}</tr>${rows.map(([l,k])=>`<tr><td>${l}</td>${OF.map(f=>`<td>${f.st[k]}</td>`).join('')}${OF.length!==2?'':`<td class="mut">${isNaN(+FILES[0].st[k])?'':(FILES[0].st[k]-FILES[1].st[k]>0?'+':'')+(FILES[0].st[k]-FILES[1].st[k]).toFixed(1)}</td>`}</tr>`).join('')}</table>`}
+function details(){return `<div class="sec"><span class="c">▸</span>Laps <span class="mut">${st.files>1?'A 1 · B 1':'1 lap'}</span></div><div class="sec"><span class="c">▾</span>Device</div><div class="note" style="padding:0 0 8px 22px">M1PRO · ROCKBROS (359) · firmware 1.24 · hw 100 · serial 1664476101</div><div class="sec"><span class="c">▸</span>Raw messages <span class="mut">record 6509 · event 22 · lap 1 · session 1 · device_info 1</span></div>`}
+const PANELS=[
+ {id:'summary',t:'Summary',w:2,h:1,b:summary},
+ {id:'map',t:'Route map',w:2,h:2,b:mapP},
+ {id:'spd',t:'Speed',u:'km/h',w:2,h:1,b:()=>chart('spd')},
+ {id:'hr',t:'Heart rate',u:'bpm',w:2,h:1,b:()=>chart('hr')},
+ {id:'alt',t:'Altitude',u:'m',w:2,h:1,b:()=>chart('alt')},
+ {id:'tmp',t:'Temperature',u:'°C',w:1,h:1,b:()=>chart('tmp'),hidden:true},
+ {id:'det',t:'Details',w:4,h:1,b:details},
+];
+function grid(cols){const vis=PANELS.filter(p=>!(st.edit===false&&p.hidden&&false));
+ return `<main class="grid ${st.edit?'edit':''}" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${PANELS.filter(p=>!p.hidden||st.edit).map(p=>{const w=Math.min(cols===6&&p.id==='map'?3:p.w,cols);const h=cols===1?1:p.h;
+  return `<section class="p" style="grid-column:span ${w};grid-row:span ${h};${p.hidden?'opacity:.45':''}"><div class="ph">${st.edit?'<span class="handle">⠿</span>':''}${p.t}${p.u?` <span class="u">${p.u}</span>`:''}<span class="sp"></span>${p.hidden?'<span class="tag">hidden</span>':''}${st.edit?'<span class="btn icon" style="min-height:28px;width:28px">⋯</span>':''}</div><div class="pb">${p.b()}</div>${st.edit?'<span class="grip"></span>':''}</section>`}).join('')}</main>`}
+const isTouch=()=>st.w==='phone'||st.w==='tablet';
+const dz=(big)=>`<div class="drop" style="${big?'flex:1':''}"><div class="arrow">↥</div><div style="font-size:${big?18:15}px;font-weight:500">Drop .fit files here</div><div class="mut">or</div><button class="btn pri" data-act="choose">Choose files</button><div class="note">Opened on your device. Nothing is uploaded.</div></div>`;
+const ann=(txt,style)=>st.ann?`<span class="ann" style="${style}">${txt}</span>`:'';
+function settingsBody(){return `<div class="grp"><h4>Appearance</h4><div class="row">Theme<span class="seg"><span class="on">Auto</span><span>Light</span><span>Dark</span></span></div></div>
+<div class="grp"><h4>Units</h4><div class="row">Distance &amp; speed<span class="seg"><span class="on">Metric</span><span>Imperial</span></span></div></div>
+<div class="grp"><h4>Language</h4><div class="row">Language<span class="seg"><span class="on">English</span><span>ไทย</span></span></div></div>
+<div class="grp"><h4>Layout</h4><div class="row">Reset panel layout<button class="btn">Reset</button></div></div>
+<div class="grp"><h4>About</h4><div class="row">Version<span class="mut">0.1.0 · build 3f2a9c1</span></div><div class="row">Source code<span class="btn">GitHub ↗</span></div></div>`}
+
+/* ---------- Variant A: stacked bars (research recommendation) ---------- */
+function A(){const cols=COLS[st.w];
+ const top=(extra)=>`<header class="bar"><span class="word">f1t</span><span class="sp"></span>${extra||''}<button class="btn icon" title="Settings" data-act="settings">⚙</button></header>`;
+ if(st.screen==='landing')return `<div class="app">${top()}<div style="flex:1;display:flex;padding:16px;${isTouch()?'':'align-items:center;justify-content:center'}"><div style="width:100%;max-width:640px;display:flex;flex-direction:column;${isTouch()?'flex:1':''}">${dz(isTouch())}</div></div>${ann('Landing = Viewer with no files','left:12px;top:64px')}</div>`;
+ if(st.screen==='settings')return `<div class="app"><header class="bar"><button class="btn icon" data-act="back">←</button><span style="font-weight:500">Settings</span></header><div class="set">${settingsBody()}</div>${ann('Settings is a route with a back arrow (no browser back in PWA)','left:60px;top:40px')}</div>`;
+ let files=st.files===1
+  ?`<div class="strip"><div class="fld"><span class="dot" style="background:#222">A</span><div class="t"><div style="font-weight:500">${FILES[0].label}</div><div class="note">${FILES[0].name}</div></div><span class="sp"></span><button class="btn">${isTouch()?'⇄':'⇄ Change'}</button><button class="btn icon" title="Remove">×</button></div><button class="btn icon" title="Add file to compare" data-act="add">+</button></div>`
+  :`<div class="strip"><div class="chips">${FILES.map(f=>`<span class="chip"><span class="dot" style="background:${f.c}">${f.k}</span>${f.label}<span class="mut">▾</span></span>`).join('')}</div><button class="btn">+ ${isTouch()?'':'Add file'}</button></div>`;
+ if(st.v==='A2'){const OF=FILES.slice(0,st.files);const f0=OF[0];const n=OF.length-1;const multi=n>0;const col=f=>multi?f.c:'#222';
+  const fileHead=`<span class="dot" style="background:${col(f0)}">${f0.k}</span><div class="t" style="min-width:0;flex:1"><div style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${f0.label}</div><div class="note" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${f0.name}</div></div>`;
+  const stack=`<span style="display:inline-flex;padding-left:4px">${OF.map(f=>`<span class="dot" style="background:${col(f)};margin-left:-4px;border:2px solid #fff">${f.k}</span>`).join('')}</span>`;
+  const chev=`<span class="btn icon ghost" style="font-size:16px">${st.open?'▴':'▾'}</span>`;
+  const plus=`<span class="tag" style="font-size:12px;color:var(--ink);white-space:nowrap">+${n} file${n>1?'s':''}</span>`;
+  let head;
+  if(!multi) head=`<div style="display:flex;align-items:center;gap:8px;padding:8px">${fileHead}<button class="btn icon" title="Change file">⇄</button><button class="btn icon" title="Remove" data-act="remove">×</button><button class="btn icon" title="Add file to compare" data-act="add">+</button></div>`;
+  else if(st.open&&st.trig==='sum') head=`<div style="display:flex;align-items:center;gap:8px;padding:8px;cursor:pointer" data-act="toggleOpen">${stack}<div style="font-weight:500;flex:1">${OF.length} files open</div>${chev}</div>`;
+  else head=`<div style="display:flex;align-items:center;gap:8px;padding:8px;cursor:pointer" data-act="toggleOpen">${fileHead}${plus}${chev}</div>`;
+  const row=(f,i)=>`<div style="display:flex;align-items:center;gap:8px;padding:8px;border-top:1px solid var(--line)"><span class="dot" style="background:${col(f)}">${f.k}</span><div class="t" style="min-width:0;flex:1"><div style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${f.label} ${i===0?'<span class="tag">primary</span>':''}</div><div class="note" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${f.name}</div></div>${isTouch()?'<button class="btn icon">⋯</button>':`<button class="btn">⇄ Replace</button><button class="btn icon" title="Show/hide">◐</button>${i?'<button class="btn icon" title="Make primary">★</button>':''}<button class="btn icon" title="Remove" data-act="remove">×</button>`}</div>`;
+  const list=st.trig==='rest'?OF.slice(1).map((f,i)=>row(f,i+1)):OF.map(row);
+  const body=multi&&st.open?`${list.join('')}<div style="border-top:1px solid var(--line);padding:6px"><button class="btn ghost" style="width:100%;justify-content:center;min-height:44px" data-act="add">+ Add file to compare</button></div>`:'';
+  files=`<div class="strip" style="display:block"><div style="border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden">${head}${body}</div></div>`}
+ const tb=st.edit&&!isTouch()?`<div class="toolbar">Editing layout · drag ⠿ to move · drag ◢ to resize · ⋯ for size/hide<span class="sp"></span><button class="btn">Hidden (1)</button><button class="btn">Reset</button></div>`:'';
+ const dock=st.edit&&isTouch()?`<div class="dock"><button class="btn">Reset</button><button class="btn">Hidden (1)</button><span class="sp"></span><button class="btn pri" data-act="edit">Done</button></div>`:'';
+ return `<div class="app">${top(`<button class="btn ${st.edit?'pri':''}" data-act="edit">${st.edit?'Done':'Edit'}</button>`)}${files}${tb}${grid(cols)}${dock}
+ ${ann(st.v==='A2'?(st.files===1?'1 file: same field, not clickable, no chevron; actions inline':st.open?'Expanded: one card, rows share its surface; tap header to collapse':'Collapsed: primary file + "+N" badge; tap to expand'):st.files===1?'1 file: chip stretches into an input-like field':'2+ files: chip strip, tap chip → Replace / Show-Hide / Make primary / Remove','left:12px;top:112px')}</div>`}
+
+/* ---------- Variant B: single combined bar, settings + file manager as sheets ---------- */
+function B(){const cols=COLS[st.w];const ph=st.w==='phone';
+ const fileCtl=ph
+  ?`<span class="chip" style="flex:1;min-width:0;overflow:hidden"><span class="dot" style="background:${st.files>1?'var(--A)':'#222'}">A</span><span style="overflow:hidden;text-overflow:ellipsis">${FILES[0].label}</span>${st.files>1?'<span class="tag">+1</span>':''}<span class="mut">▾</span></span>`
+  :`<div class="chips">${FILES.slice(0,st.files).map(f=>`<span class="chip"><span class="dot" style="background:${st.files>1?f.c:'#222'}">${f.k}</span>${f.label}<span class="mut">×</span></span>`).join('')}<button class="btn icon">+</button></div>`;
+ const head=`<header class="bar" style="gap:6px"><span class="word">f1t</span><span style="width:4px"></span>${fileCtl}${ph?'':'<span class="sp"></span>'}<button class="btn ${ph?'icon':''} ${st.edit?'pri':''}">${st.edit?(ph?'✓':'Done'):(ph?'✎':'Edit layout')}</button><button class="btn icon">⚙</button></header>`;
+ if(st.screen==='landing')return `<div class="app" style="padding:14px;gap:12px"><div style="display:flex;align-items:center"><span class="word">f1t</span><span class="sp"></span><button class="btn icon">⚙</button></div>
+  <div class="drop" style="flex:1;border-radius:20px"><div style="font-size:${ph?34:64}px;font-weight:600;letter-spacing:-.04em;line-height:1">DROP<br>.FIT</div><div class="mut">anywhere on this screen</div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button class="btn pri">Choose files</button><button class="btn">Try a sample ride</button></div><div class="note">Opened on your device. Nothing is uploaded.</div></div>
+  <div class="row" style="border-radius:10px"><span><span class="note">Last opened</span><br>${FILES[0].label}</span><button class="btn">Reopen</button></div>${ann('Whole screen is the drop target + "last opened" from IndexedDB','left:16px;top:56px')}</div>`;
+ const view=`<div class="app">${head}${st.edit?`<div class="toolbar">Editing · drag ⠿ move · ◢ resize<span class="sp"></span><button class="btn">Hidden (1)</button><button class="btn">Reset</button></div>`:''}${grid(cols)}${ann(ph?'Phone: one file selector; tap → file sheet (list, add, remove)':'Files live inside the single top bar','left:60px;top:58px')}</div>`;
+ if(st.screen==='settings'){const sheet=ph
+   ?`<div class="sheet" style="left:0;right:0;bottom:0;top:18%;border-radius:20px 20px 0 0"><div style="width:40px;height:4px;background:#ccc;border-radius:4px;margin:8px auto"></div><div class="bar" style="border:0;min-height:40px"><span style="font-weight:500">Settings</span><span class="sp"></span><button class="btn icon">×</button></div><div class="set" style="padding-top:0;overflow:auto">${settingsBody()}</div></div>`
+   :`<div class="sheet" style="top:0;right:0;bottom:0;width:400px"><div class="bar"><span style="font-weight:500">Settings</span><span class="sp"></span><button class="btn icon">×</button></div><div class="set" style="overflow:auto">${settingsBody()}</div></div>`;
+  return view.replace(/<\/div>$/,`<div class="scrim"></div>${sheet}${ann('Settings is a sheet over the Viewer, not a page','right:12px;top:4px')}</div>`)}
+ return view}
+
+/* ---------- Variant C: roster sidebar (files as first-class cards) ---------- */
+function C(){const wide=st.w==='desktop'||st.w==='wide';const cols=COLS[st.w];
+ const card=(f,i)=>`<div class="fcard" style="border-left-color:${st.files>1?f.c:'#222'}"><div style="display:flex;align-items:center;gap:6px"><b style="font-weight:500">${f.label}</b><span class="sp"></span>${i===0&&st.files>1?'<span class="tag">primary</span>':''}<span class="btn icon" style="min-height:28px;width:28px">⋯</span></div><div class="note" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${f.name}</div><div style="display:flex;gap:12px" class="sm"><span>${f.st.mov}</span><span>${f.st.avg} km/h</span><span>♥ ${f.st.hr}</span></div></div>`;
+ const roster=`<div style="display:flex;flex-direction:column;gap:8px"><div class="note">Files (${st.files})</div>${FILES.slice(0,st.files).map(card).join('')}<button class="btn" style="justify-content:center;border-style:dashed">+ Add file</button></div>`;
+ const sideFoot=`<div style="display:flex;flex-direction:column;gap:6px"><button class="btn ${st.edit?'pri':''}">✎ ${st.edit?'Done editing':'Edit layout'}</button><button class="btn">⚙ Settings</button></div>`;
+ const side=(inner)=>`<aside class="side" style="width:${st.w==='wide'?300:270}px;padding:14px;gap:16px"><span class="word">f1t</span>${inner}<span class="sp"></span>${sideFoot}</aside>`;
+ let main;
+ if(st.screen==='landing')main=`<div style="flex:1;display:flex;${wide?'':'flex-direction:column-reverse'};gap:20px;padding:20px;align-items:stretch">
+   <div style="flex:1;display:flex;flex-direction:column;gap:10px;justify-content:center"><div style="font-size:${wide?28:20}px;font-weight:600;letter-spacing:-.03em">Open your ride.<br>See every number.</div><div class="mut">1. Drop one or more .fit files<br>2. Rearrange the panels you care about<br>3. Add a second file to compare</div><div class="note">Works offline. Files never leave your device.</div></div>
+   <div style="flex:1.2;display:flex">${dz(true)}</div></div>`;
+ else if(st.screen==='settings')main=`<div style="flex:1;overflow:auto"><div class="bar"><span style="font-weight:500">Settings</span></div><div class="set">${settingsBody()}</div></div>`;
+ else main=`<div style="flex:1;display:flex;flex-direction:column;min-width:0">${st.edit&&wide?`<div class="toolbar">Editing · drag ⠿ move · ◢ resize<span class="sp"></span><button class="btn">Hidden (1)</button><button class="btn">Reset</button></div>`:''}${grid(cols)}</div>`;
+ if(wide){const inner=st.screen==='viewer'?roster:st.screen==='settings'?`<button class="btn">← Back to viewer</button>`:'<div class="note">No files open</div>';
+  return `<div class="app" style="flex-direction:row">${side(inner)}${main}${ann(st.screen==='viewer'?'Desktop: files are cards in a fixed roster with key stats':'Sidebar stays on every screen','left:290px;top:8px')}</div>`}
+ // phone / tablet: top bar with roster button; files summarised as a collapsible roster strip
+ const top=`<header class="bar">${st.screen==='settings'?'<button class="btn icon">←</button><span style="font-weight:500">Settings</span>':'<button class="btn icon">☰</button><span class="word">f1t</span>'}<span class="sp"></span>${st.screen==='viewer'?`<button class="btn ${st.edit?'pri':''}">${st.edit?'Done':'Edit'}</button>`:''}</header>`;
+ const strip=st.screen==='viewer'?`<div style="padding:10px 12px;border-bottom:1px solid var(--line);background:var(--soft);display:flex;flex-direction:column;gap:8px">${st.w==='tablet'?`<div style="display:grid;grid-template-columns:repeat(${st.files+1},1fr);gap:8px">${FILES.slice(0,st.files).map(card).join('')}<button class="btn" style="justify-content:center;border-style:dashed">+ Add file</button></div>`:`${card(FILES[0],0)}${st.files>1?'<button class="btn" style="justify-content:center">Show all 2 files ▾</button>':'<button class="btn" style="justify-content:center;border-style:dashed">+ Add file</button>'}`}</div>`:'';
+ const dock=st.edit&&st.screen==='viewer'?`<div class="dock"><button class="btn">Reset</button><button class="btn">Hidden (1)</button><span class="sp"></span><button class="btn pri">Done</button></div>`:'';
+ return `<div class="app">${top}${strip}${main}${dock}${ann(st.screen==='viewer'?'Touch: ☰ opens the roster drawer; first file card shown inline':'','left:12px;top:60px')}</div>`}
+
+/* ---------- prototype chrome ---------- */
+function gallery(){const W=WIDTHS[st.w],H=HEIGHTS[st.w];const side=st.w==='phone';const avail=window.innerWidth-32;
+ const sc=side?Math.min(1,(avail-32)/(3*W)):Math.min(1,avail/W);const keep=st.v;
+ const html=['A','B','C'].map(v=>{st.v=v;const inner=({A,B,C})[v]();return `<div style="display:flex;flex-direction:column;gap:6px;align-items:center"><div style="font-weight:600">${v} · ${VNAMES[v]}</div><div style="width:${W*sc}px;height:${H*sc}px"><div class="frame ${st.w} gframe" style="width:${W}px;height:${H}px;transform:scale(${sc});transform-origin:top left">${inner}</div></div></div>`}).join('');
+ st.v=keep;return `<div style="display:flex;gap:16px;${side?'':'flex-direction:column'};align-items:center;justify-content:center">${html}</div>`}
+function render(){if(st.gal){st.screen='landing';document.getElementById('scaler').style.cssText='';document.getElementById('scaler').innerHTML=gallery();document.getElementById('meta').textContent=`Landing compare · ${st.w}`;drawBar();return}
+ if(!document.getElementById('frame'))document.getElementById('scaler').innerHTML='<div id="frame" class="frame"></div>';
+ const f=document.getElementById('frame');const W=WIDTHS[st.w];
+ f.className='frame '+st.w;f.style.width=W+'px';f.style.minHeight=HEIGHTS[st.w]+'px';
+ f.innerHTML=({A,A2:A,B,C})[st.v]();f.firstElementChild.style.minHeight=HEIGHTS[st.w]+'px';
+ const avail=Math.min(window.innerWidth-32,99999);const sc=Math.min(1,avail/W);
+ const s=document.getElementById('scaler');s.style.transform=`scale(${sc})`;s.style.width=W+'px';s.style.height=(f.offsetHeight*sc)+'px';
+ document.getElementById('meta').textContent=`Variant ${st.v} · ${VNAMES[st.v]} · ${st.screen} · ${st.w} ${W}px${sc<1?` (shown at ${Math.round(sc*100)}%)`:''} · ${st.files} file${st.files>1?'s':''}${st.edit?' · edit mode':''}`;
+ drawBar()}
+function drawBar(){const p=new URLSearchParams({gal:st.gal?1:0,trig:st.trig,one:st.one,open:st.open?1:0,variant:st.v,screen:st.screen,w:st.w,files:st.files,edit:st.edit?1:0,ann:st.ann?1:0});try{history.replaceState(null,'','?'+p)}catch(e){}
+ const g=(items,cur,key)=>`<span class="g">${items.map(([v,l])=>`<button class="${cur==v?'on':''}" data-k="${key}" data-v="${v}">${l}</button>`).join('')}</span>`;
+ document.getElementById('bar').innerHTML=`<span class="g"><button data-k="gal" data-v="${st.gal?0:1}" class="${st.gal?'on':''}">${st.gal?'Exit landing compare':'Compare landings'}</button></span><span class="g"><button data-cyc="-1">←</button><span class="lbl">${st.v} · ${VNAMES[st.v]}</span><button data-cyc="1">→</button></span>`
+  +g([['landing','Landing'],['viewer','Viewer'],['settings','Settings']],st.screen,'screen')
+  +g([['phone','Phone'],['tablet','Tablet'],['desktop','Desktop'],['wide','Wide']],st.w,'w')
+  +g([[1,'1 file'],[2,'2 files'],[3,'3 files']],st.files,'files')
+  +(st.v==='A2'?g([[0,'Files collapsed'],[1,'expanded']],st.open?1:0,'open')
+   +g([['sum','Expanded trigger: summary'],['rest','file 1 + rest'],['dup','duplicate']],st.trig,'trig'):'')
+  +g([[0,'View'],[1,'Edit']],st.edit?1:0,'edit')
+  +g([[1,'Notes on'],[0,'off']],st.ann?1:0,'ann');}
+const V=['A','A2','B','C'];const cyc=d=>{st.v=V[(V.indexOf(st.v)+d+V.length)%V.length];render()};
+document.getElementById('bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cyc)return cyc(+b.dataset.cyc);const k=b.dataset.k,v=b.dataset.v;
+ st[k]=k==='files'?+v:(k==='edit'||k==='ann'||k==='open'||k==='gal')?v==='1':v;if(k==='screen')st.gal=false;if(k==='edit'&&st.edit)st.screen='viewer';render()});
+addEventListener('keydown',e=>{if(e.target.closest('input,textarea,[contenteditable]'))return;if(e.key==='ArrowLeft')cyc(-1);if(e.key==='ArrowRight')cyc(1)});
+document.getElementById('frame').addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
+ if(a==='toggleOpen')st.open=!st.open;
+ if(a==='edit'){st.edit=!st.edit;st.screen='viewer'}
+ if(a==='settings')st.screen='settings';
+ if(a==='back')st.screen='viewer';
+ if(a==='choose'){st.screen='viewer';st.files=1}
+ if(a==='add')st.files=Math.min(3,st.files+1);
+ if(a==='remove'){if(st.files===1)st.screen='landing';else st.files--}
+ render()});
+addEventListener('resize',render);render();
+</script>
+</body>
+</html>
