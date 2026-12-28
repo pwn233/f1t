@@ -1,0 +1,88 @@
+import type { CSSProperties } from "react";
+import { FileDot } from "@/components/files/FileDot";
+import type { ZoneTimes } from "@/fit/model";
+import { useT } from "@/i18n/useT";
+import { formatDuration } from "@/lib/format";
+import type { VisibleFile } from "@/panels/visible";
+import { cn } from "@/lib/utils";
+import { Panel } from "./Panel";
+
+const BARS = ["bg-file-a", "bg-file-b", "bg-file-c", "bg-file-d"];
+
+function Bars({
+  zones,
+  slot,
+  ink,
+  unit,
+}: {
+  zones: ZoneTimes;
+  slot: number;
+  ink: boolean;
+  unit: string;
+}) {
+  const total = zones.seconds.reduce((a, b) => a + b, 0) || 1;
+  return (
+    <ul className="flex flex-col gap-1">
+      {zones.seconds.map((s, i) => (
+        <li
+          key={i}
+          className="grid grid-cols-[2.5rem_1fr_4rem] items-center gap-2 text-xs tabular-nums"
+        >
+          <span
+            className="text-muted-foreground"
+            title={
+              zones.highBoundaries[i] !== undefined
+                ? `≤ ${zones.highBoundaries[i]} ${unit}`
+                : undefined
+            }
+          >
+            Z{i + 1}
+          </span>
+          <span className="h-3 rounded-sm bg-muted">
+            <span
+              className={cn("block h-full rounded-sm", ink ? "bg-foreground" : BARS[slot])}
+              style={{ width: `${(s / total) * 100}%` }}
+            />
+          </span>
+          <span className="text-right">{formatDuration(s)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Zones (Adaptive, SPEC §4): time in zone from the file's own time_in_zone messages. */
+export function ZonesPanel({ files, style }: { files: VisibleFile[]; style?: CSSProperties }) {
+  const t = useT();
+  const single = files.length === 1;
+  const withZones = files.filter((f) => f.activity.zones);
+  return (
+    <Panel title={t.zones} style={style}>
+      <div
+        tabIndex={0}
+        className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-foreground flex h-full flex-col gap-3 overflow-y-auto"
+      >
+        {withZones.map((f) =>
+          (["heartRate", "power"] as const).map((kind) => {
+            const z = f.activity.zones?.[kind];
+            if (!z) return null;
+            return (
+              <div key={`${f.id}-${kind}`} className="flex flex-col gap-1">
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  {!single && <FileDot slot={f.slot} className="size-4 text-[0.6rem]" />}
+                  {kind === "heartRate" ? t.hrZones : t.powerZones}
+                </div>
+                <Bars
+                  zones={z}
+                  slot={f.slot}
+                  ink={single}
+                  unit={kind === "heartRate" ? "bpm" : "W"}
+                />
+              </div>
+            );
+          }),
+        )}
+      </div>
+    </Panel>
+  );
+}

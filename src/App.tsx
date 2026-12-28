@@ -1,0 +1,84 @@
+import { lazy, Suspense, useEffect, useState } from "react";
+import { Landing } from "@/components/shell/Landing";
+import { SettingsSheet } from "@/components/shell/SettingsSheet";
+import { Toaster } from "@/components/shell/Toaster";
+import { TopBar } from "@/components/shell/TopBar";
+import { useApplySettings } from "@/hooks/useApplySettings";
+import { listenForLaunchFiles, takeSharedFiles } from "@/files/incoming";
+import { useFiles, warmDecoder } from "@/store/files";
+import { useLayout } from "@/store/layout";
+
+// The Viewer (File card, menus, session picker) loads on demand so Landing stays light (SPEC §9).
+// Once loaded it renders directly: a lazy component would wait out React's ~300 ms Suspense
+// reveal throttle on first show, even when its chunk is already here.
+let loadedViewer: typeof import("@/components/viewer/Viewer").Viewer | undefined;
+const loadViewer = () =>
+  import("@/components/viewer/Viewer").then((m) => (loadedViewer = m.Viewer));
+const LazyViewer = lazy(async () => ({ default: await loadViewer() }));
+
+interface AppProps {
+  /** Override what happens to picked or dropped files (tests); defaults to adding them. */
+  onFiles?: (files: File[]) => void;
+}
+
+const addFiles = (files: File[]) => {
+  void loadViewer();
+  void useFiles.getState().addFiles(files);
+};
+
+export default function App({ onFiles = addFiles }: AppProps) {
+  useApplySettings();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const hasFiles = useFiles((s) => s.files.length > 0);
+  const LoadedViewer = loadedViewer;
+  const editing = useLayout((s) => s.editing);
+  const setEditing = useLayout((s) => s.setEditing);
+
+  // Edit mode belongs to the Viewer: leaving it (no files) ends editing.
+  useEffect(() => {
+    if (!hasFiles) setEditing(false);
+  }, [hasFiles, setEditing]);
+
+  useEffect(() => {
+    // Restore first, then add anything shared to the app or opened with it.
+    void useFiles
+      .getState()
+      .init()
+      .then(takeSharedFiles)
+      .then((files) => files.length && addFiles(files));
+    listenForLaunchFiles(addFiles);
+  }, []);
+
+  // Once Landing is idle, fetch the Viewer (with the charts) and the decoder, so the first file opens fast.
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
+    idle(() => {
+      void loadViewer();
+      warmDecoder();
+    });
+  }, []);
+
+  return (
+    <Toaster>
+      <div className="flex min-h-dvh flex-col">
+        <TopBar
+          onOpenSettings={() => setSettingsOpen(true)}
+          edit={hasFiles ? { editing, toggle: () => setEditing(!editing) } : undefined}
+        />
+        {/* One screen, no router: Landing is the Viewer with no Open files (SPEC §2). */}
+        {hasFiles ? (
+          LoadedViewer ? (
+            <LoadedViewer onFiles={onFiles} />
+          ) : (
+            <Suspense fallback={<main className="flex-1" />}>
+              <LazyViewer onFiles={onFiles} />
+            </Suspense>
+          )
+        ) : (
+          <Landing onFiles={onFiles} />
+        )}
+        <SettingsSheet open={settingsOpen} onOpenChange={setSettingsOpen} />
+      </div>
+    </Toaster>
+  );
+}
