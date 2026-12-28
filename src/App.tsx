@@ -7,6 +7,7 @@ import { useApplySettings } from "@/hooks/useApplySettings";
 import { listenForLaunchFiles, takeSharedFiles } from "@/files/incoming";
 import { useFiles, warmDecoder } from "@/store/files";
 import { useLayout } from "@/store/layout";
+import { PrototypeSwitcher } from "@/components/prototype/PrototypeSwitcher";
 
 // The Viewer (File card, menus, session picker) loads on demand so Landing stays light (SPEC §9).
 // Once loaded it renders directly: a lazy component would wait out React's ~300 ms Suspense
@@ -83,6 +84,7 @@ export default function App({ onFiles = addFiles }: AppProps) {
           <Landing onFiles={onFiles} />
         )}
         <SettingsSheet open={settingsOpen} onOpenChange={setSettingsOpen} />
+        {import.meta.env.DEV && <PrototypeSwitcher />}
       </div>
     </Toaster>
   );

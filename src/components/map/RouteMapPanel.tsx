@@ -24,6 +24,7 @@ import { useT } from "@/i18n/useT";
 import { formatDuration } from "@/lib/format";
 import { buildTrack, indexAtX } from "@/map/track";
 import { useCursor } from "@/panels/cursor";
+import { protoVariant } from "@/components/prototype/variant";
 import { afterCharts } from "@/panels/charts-drawn";
 import { alignAxis, buildLine, lastX, valueAt } from "@/panels/prepare";
 import { CHART_METRICS, displayUnit, distanceUnit, type ChartMetric } from "@/panels/units";
@@ -135,8 +136,16 @@ export function RouteMapPanel({ files, baseline, style }: RouteMapPanelProps) {
       </div>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent
-          side="bottom"
-          className="h-dvh max-h-dvh gap-2 pb-[env(safe-area-inset-bottom)] sm:max-w-none"
+          side={
+            touch ? "bottom" : ({ A: "dialog", B: "bottom", C: "rise" } as const)[protoVariant()]
+          }
+          className={
+            touch || protoVariant() === "B"
+              ? "h-dvh max-h-dvh gap-2 pb-[env(safe-area-inset-bottom)] sm:max-w-none"
+              : protoVariant() === "A"
+                ? "h-[88dvh] w-[92vw] gap-2 pb-3"
+                : "h-[88dvh] w-[min(1200px,96vw)] gap-2 pb-3"
+          }
         >
           <SheetHeader className="pb-0">
             <SheetTitle>{t.routeMap}</SheetTitle>

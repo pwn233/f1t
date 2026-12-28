@@ -14,6 +14,7 @@ import { useSettings, type Smoothing } from "@/store/settings";
 import { Button } from "@/components/ui/button";
 import { resetLayout } from "@/store/resetLayout";
 import { Segmented } from "./Segmented";
+import { protoVariant } from "@/components/prototype/variant";
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -45,22 +46,33 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
   const t = useT();
   const touch = useIsTouchLayout();
   const s = useSettings();
+  const variant = protoVariant();
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
-        side={touch ? "bottom" : "right"}
+        side={touch ? "bottom" : ({ A: "dialog", B: "right", C: "rise" } as const)[variant]}
         className={
           touch
             ? "max-h-[85dvh] rounded-t-xl pb-[env(safe-area-inset-bottom)]"
-            : "w-[400px] sm:max-w-[400px]"
+            : {
+                A: "max-h-[85dvh] w-[min(440px,calc(100vw-2rem))]",
+                B: "w-[400px] sm:max-w-[400px]",
+                C: "max-h-[84dvh] w-[min(720px,calc(100vw-2rem))]",
+              }[variant]
         }
       >
         <SheetHeader>
           <SheetTitle>{t.settings}</SheetTitle>
           <SheetDescription className="sr-only">{t.settings}</SheetDescription>
         </SheetHeader>
-        <div className="flex flex-col gap-5 overflow-y-auto px-4 pb-6">
+        <div
+          className={
+            !touch && variant === "C"
+              ? "grid grid-cols-2 items-start gap-5 overflow-y-auto px-4 pb-6"
+              : "flex flex-col gap-5 overflow-y-auto px-4 pb-6"
+          }
+        >
           <Group title={t.appearance}>
             <Row label={t.theme}>
               <Segmented
