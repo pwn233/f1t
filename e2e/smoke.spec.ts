@@ -56,3 +56,18 @@ test("settings: theme, language, persistence across reload", async ({ page }, in
   await expect(page.getByRole("button", { name: "เลือกไฟล์" })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+// Reduced motion (SPEC §9): drawers and dialogs fade without sliding or scaling.
+test("reduced motion: Settings opens with a fade only", async ({ page }) => {
+  await page.emulateMedia({
+    reducedMotion: process.env.MOTION === "full" ? "no-preference" : "reduce",
+  });
+  await page.goto("./");
+  await page.getByRole("button", { name: "Settings" }).click();
+  // What the popup animates: with reduced motion, opacity only (no slide, no scale).
+  const popup = page.locator('[data-slot="modal-content"]');
+  await expect(popup).toBeVisible();
+  const animated = await popup.evaluate((el) => getComputedStyle(el).transitionProperty);
+  expect(animated).toMatch(/opacity/);
+  expect(animated).not.toMatch(/scale|translate|transform/);
+});

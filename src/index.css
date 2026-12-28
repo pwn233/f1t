@@ -283,3 +283,25 @@ html[data-more-top] body::before,
 html[data-more-bottom] body::after {
   opacity: 1;
 }
+
+/* Reduced motion (SPEC §9): fades only. Drawers and dialogs fade without sliding or scaling
+   (a drawer still follows a swipe), tooltips fade, panels rearrange and edge fades switch
+   instantly. The loading shimmer is motion-safe; a lifted panel skips its scale (PanelGrid). */
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="modal-content"],
+  [data-slot="tooltip"] {
+    transition-property: opacity !important;
+    scale: none !important;
+  }
+  [data-slot="modal-content"][data-form="drawer"][data-starting-style],
+  [data-slot="modal-content"][data-form="drawer"][data-ending-style] {
+    transform: none !important;
+    opacity: 0;
+  }
+  .react-grid-item,
+  .scroll-hint,
+  body::before,
+  body::after {
+    transition: none !important;
+  }
+}

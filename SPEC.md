@@ -163,7 +163,7 @@ Warm off-white, hairline borders, flat (no shadows), compact.
 
 Source: [Grilling: performance and accessibility targets](https://github.com/pwn233/f1t/issues/19).
 
-- **WCAG 2.2 AA.** Text 4.5:1, chart lines and UI 3:1 (the tokens above pass in both themes). Full keyboard access in reading order; ←/→ chart scrubbing; panel move/resize via the ⋯ menu; visible ink focus ring; Esc closes drawers, dialogs and popovers. No special reduced-motion handling in v1.
+- **WCAG 2.2 AA.** Text 4.5:1, chart lines and UI 3:1 (the tokens above pass in both themes). Full keyboard access in reading order; ←/→ chart scrubbing; panel move/resize via the ⋯ menu; visible ink focus ring; Esc closes drawers, dialogs and popovers. **Reduced motion (v0.2): fades only:** drawers and dialogs fade without sliding or scaling (a drawer still follows a swipe), tooltips fade, a lifted panel follows the finger without growing, panels rearrange and edge fades switch instantly, and the loading shimmer stops. Source: [Reduced motion: fades only](https://github.com/pwn233/f1t/issues/44).
 - **First-load JS ≤ 150 KB gzip** (React, Base UI, shell). Lazy: decoder (in a Web Worker), uPlot, each panel, MapLibre.
 - **Speed (mid-range Android, 4G):** Landing usable ≤ 2 s first visit, ≤ 1 s repeat; panels drawn ≤ 0.5 s after opening a 2-hour ride.
 - **Loading states (v0.2):** while a file is read, the grid shows each panel's frame and title in its Layout position with shimmering stand-ins (still under reduced motion), after 150 ms so fast reads never flash. Until MapLibre and the basemap have drawn, the Route map panel shows the route as a plain track with "Loading map…". Source: [Prototype: loading skeletons for lazy sections](https://github.com/pwn233/f1t/issues/28).
@@ -205,7 +205,7 @@ Source: [Grilling: testing strategy and fixtures](https://github.com/pwn233/f1t/
 
 ## 12. Out of scope (v1)
 
-Any server, accounts or cloud sync · uploading or syncing to Strava, Garmin Connect, etc. · editing, writing or exporting FIT files · non-activity FIT files (workouts, courses, settings, monitoring) · offline "save map area" · reduced-motion handling.
+Any server, accounts or cloud sync · uploading or syncing to Strava, Garmin Connect, etc. · editing, writing or exporting FIT files · non-activity FIT files (workouts, courses, settings, monitoring) · offline "save map area".
 
 ## 13. Suggested build order
 

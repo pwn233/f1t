@@ -17,7 +17,10 @@ export function TipImpl({
       <Tooltip.Trigger delay={500} render={children} />
       <Tooltip.Portal>
         <Tooltip.Positioner side={side} sideOffset={6} className="z-[60]">
-          <Tooltip.Popup className="rounded-sm bg-foreground px-2 py-1 text-xs text-background shadow-md transition-[opacity,scale] duration-100 ease-out data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
+          <Tooltip.Popup
+            data-slot="tooltip"
+            className="rounded-sm bg-foreground px-2 py-1 text-xs text-background shadow-md transition-[opacity,scale] duration-100 ease-out data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0"
+          >
             {label}
           </Tooltip.Popup>
         </Tooltip.Positioner>
