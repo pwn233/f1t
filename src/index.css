@@ -172,3 +172,10 @@
 .react-grid-layout:not(.editing) .react-resizable-handle {
   display: none;
 }
+
+/* Loading skeletons (PanelSkeletons): a highlight sweeping across muted blocks. */
+@keyframes f1t-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}

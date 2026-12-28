@@ -86,10 +86,18 @@ const blankStyle = (): StyleSpecification => ({
 });
 
 export default function RouteMap(props: RouteMapProps) {
-  const { tracks, single, interactive, cooperative, themeKey, onExpand, labels } = props;
+  const { tracks, single, interactive, cooperative, themeKey, onExpand, labels, onReady } = props;
+  const ready = useRef(onReady);
+  useEffect(() => {
+    ready.current = onReady;
+  });
   const host = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<"map" | "noGl">(() => (hasWebGL2() ? "map" : "noGl"));
   const [offline, setOffline] = useState(false);
+  // Without WebGL2 the SVG fallback is the finished map.
+  useEffect(() => {
+    if (mode === "noGl") ready.current?.();
+  }, [mode]);
 
   useEffect(() => {
     if (mode !== "map") return;
@@ -246,6 +254,7 @@ export default function RouteMap(props: RouteMapProps) {
         };
         showCursor(useCursor.getState().x);
         unsubscribe = useCursor.subscribe(({ x }) => showCursor(x));
+        ready.current?.();
         host.current?.setAttribute("data-ready", "true");
       });
 

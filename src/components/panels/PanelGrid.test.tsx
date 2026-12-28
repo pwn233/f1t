@@ -33,14 +33,19 @@ vi.mock("@/components/panels/UplotChart", async () => {
 });
 
 // No WebGL in happy-dom: stand in for the MapLibre chunk.
+// `mapReady` stands in for MapLibre finishing its first draw (it calls onReady).
+const mapReady = vi.hoisted(() => ({ calls: [] as (() => void)[] }));
 vi.mock("@/components/map/RouteMap", () => ({
-  default: (p: { tracks: unknown[]; interactive: boolean }) => (
-    <div
-      data-testid="route-map"
-      data-tracks={p.tracks.length}
-      data-interactive={String(p.interactive)}
-    />
-  ),
+  default: (p: { tracks: unknown[]; interactive: boolean; onReady?: () => void }) => {
+    if (p.onReady) mapReady.calls.push(p.onReady);
+    return (
+      <div
+        data-testid="route-map"
+        data-tracks={p.tracks.length}
+        data-interactive={String(p.interactive)}
+      />
+    );
+  },
 }));
 
 class FakeIntersectionObserver {
@@ -258,6 +263,14 @@ describe("route map panel", () => {
     expect(within(drawer).getAllByText(/bpm$/)).toHaveLength(2);
   });
 
+  it("draws the route as a plain track until the map has drawn", async () => {
+    await open("ride.fit");
+    const map = panel(m.routeMap);
+    expect(await within(map).findByRole("img", { name: m.loadingMap })).toBeTruthy();
+    act(() => mapReady.calls.at(-1)!());
+    expect(within(map).queryByRole("img", { name: m.loadingMap })).toBeNull();
+  });
+
   it("shows a placeholder for files without GPS", async () => {
     await open("indoor.fit");
     expect(within(panel(m.routeMap)).getByText(m.noMetric("GPS", false))).toBeTruthy();
@@ -356,5 +369,34 @@ describe("edit mode (SPEC §6)", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: m.reset }));
     expect(useLayout.getState().hidden).toEqual([]);
     act(() => toastManager.close());
+  });
+});
+
+describe("loading (SPEC §9)", () => {
+  it("shows shimmering panel skeletons in the Layout while a file is read", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    useFiles.setState({
+      files: [
+        {
+          id: "r",
+          name: "slow.fit",
+          slot: 0,
+          sessionIndex: 0,
+          status: "reading",
+          hidden: false,
+          issues: [],
+        },
+      ],
+    });
+    const { PanelGrid } = await import("./PanelGrid");
+    render(<PanelGrid />);
+    expect(screen.queryByTestId("panel-skeletons")).toBeNull(); // nothing for fast reads
+    await act(async () => void vi.advanceTimersByTime(200));
+    const grid = screen.getByTestId("panel-skeletons");
+    expect(grid.getAttribute("aria-busy")).toBe("true");
+    expect(within(grid).getByText(m.summary)).toBeTruthy();
+    expect(within(grid).getByText(m.routeMap)).toBeTruthy();
+    expect(within(grid).getByText(m.speed)).toBeTruthy();
+    vi.useRealTimers();
   });
 });

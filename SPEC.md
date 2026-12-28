@@ -156,6 +156,7 @@ Source: [Grilling: performance and accessibility targets](https://github.com/pwn
 - **WCAG 2.2 AA.** Text 4.5:1, chart lines and UI 3:1 (the tokens above pass in both themes). Full keyboard access in reading order; ←/→ chart scrubbing; panel move/resize via the ⋯ menu; visible ink focus ring; Esc closes drawers, popovers and edit mode. No special reduced-motion handling in v1.
 - **First-load JS ≤ 150 KB gzip** (React, Base UI, shell). Lazy: decoder (in a Web Worker), uPlot, each panel, MapLibre.
 - **Speed (mid-range Android, 4G):** Landing usable ≤ 2 s first visit, ≤ 1 s repeat; panels drawn ≤ 0.5 s after opening a 2-hour ride.
+- **Loading states (v0.2):** while a file is read, the grid shows each panel's frame and title in its Layout position with shimmering stand-ins (still under reduced motion), after 150 ms so fast reads never flash. Until MapLibre and the basemap have drawn, the Route map panel shows the route as a plain track with "Loading map…". Source: [Prototype: loading skeletons for lazy sections](https://github.com/pwn233/f1t/issues/28).
 - **Downsampling:** min/max-preserving reduction to about 2 points per pixel per file; readout uses full data.
 
 ## 10. Stack and toolchain

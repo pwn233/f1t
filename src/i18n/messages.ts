@@ -158,6 +158,7 @@ const en = {
   zoomOut: "Zoom out",
   noWebgl: "Map background unavailable on this device",
   noBasemap: "Map background unavailable offline",
+  loadingMap: "Loading map…",
   scrub: "Position along the route",
   stripMetric: "Value",
 
@@ -329,6 +330,7 @@ const th: Messages = {
   zoomOut: "ซูมออก",
   noWebgl: "อุปกรณ์นี้แสดงพื้นหลังแผนที่ไม่ได้",
   noBasemap: "แสดงพื้นหลังแผนที่ไม่ได้ขณะออฟไลน์",
+  loadingMap: "กำลังโหลดแผนที่…",
   scrub: "ตำแหน่งบนเส้นทาง",
   stripMetric: "ค่า",
 
