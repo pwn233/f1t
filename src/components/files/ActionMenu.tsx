@@ -9,6 +9,8 @@ export interface ActionItem {
   label: string;
   onSelect: () => void;
   disabled?: boolean;
+  /** A small muted icon before the label. */
+  icon?: ReactNode;
 }
 
 interface ActionMenuProps {
@@ -22,8 +24,8 @@ interface ActionMenuProps {
   disabled?: boolean;
   /** Extra classes for the trigger button. */
   className?: string;
-  /** Desktop: the dropdown spans the trigger's full width (a wide trigger such as a tile). */
-  fullWidth?: boolean;
+  /** An icon trigger drawn as an outline button (like the top bar's). */
+  outline?: boolean;
 }
 
 /** A dropdown on desktop and a bottom drawer on touch (SPEC §2 drawer rule). */
@@ -34,13 +36,19 @@ export function ActionMenu({
   text,
   disabled,
   className,
-  fullWidth,
+  outline,
 }: ActionMenuProps) {
   const touch = useIsTouchLayout();
   const [open, setOpen] = useState(false);
   const triggerProps = text
     ? ({ variant: "outline", disabled, className } as const)
-    : ({ variant: "ghost", size: "icon", "aria-label": label, disabled, className } as const);
+    : ({
+        variant: outline ? "outline" : "ghost",
+        size: "icon",
+        "aria-label": label,
+        disabled,
+        className,
+      } as const);
   const trigger = <Button {...triggerProps} />;
 
   if (touch) {
@@ -60,13 +68,14 @@ export function ActionMenu({
                   key={item.label}
                   variant="ghost"
                   size="lg"
-                  className="justify-start px-3"
+                  className="justify-start gap-2 px-3"
                   disabled={item.disabled}
                   onClick={() => {
                     setOpen(false);
                     item.onSelect();
                   }}
                 >
+                  {item.icon}
                   {item.label}
                 </Button>
               ))}
@@ -81,15 +90,11 @@ export function ActionMenu({
     <Menu.Root>
       <Menu.Trigger render={trigger}>{text ?? icon}</Menu.Trigger>
       <Menu.Portal>
-        <Menu.Positioner
-          className="z-50 outline-none"
-          sideOffset={4}
-          align={fullWidth ? "center" : "end"}
-        >
+        <Menu.Positioner className="z-50 outline-none" sideOffset={4} align="end">
           <Menu.Popup
             className={cn(
               "rounded-md border border-border bg-popover py-1 text-popover-foreground outline-none",
-              fullWidth ? "w-(--anchor-width)" : "min-w-44",
+              "min-w-44",
             )}
           >
             {items.map((item) => (
@@ -97,8 +102,9 @@ export function ActionMenu({
                 key={item.label}
                 disabled={item.disabled}
                 onClick={item.onSelect}
-                className="flex h-10 cursor-pointer items-center px-3 data-disabled:cursor-default outline-none select-none data-disabled:opacity-50 data-highlighted:bg-muted"
+                className="flex h-10 cursor-pointer items-center gap-2 px-3 data-disabled:cursor-default outline-none select-none data-disabled:opacity-50 data-highlighted:bg-muted"
               >
+                {item.icon}
                 {item.label}
               </Menu.Item>
             ))}

@@ -14,6 +14,12 @@ import {
   type PanelKey,
 } from "@/panels/layout";
 import { panelTitle } from "./usePanels";
+import { panelIcon } from "./panel-icons";
+
+function Icon({ id }: { id: PanelKey }) {
+  const I = panelIcon(id);
+  return <I className="size-3.5 shrink-0" aria-hidden="true" />;
+}
 
 /** Wait this long before showing skeletons, so fast reads never flash them. */
 export const SKELETON_DELAY_MS = 150;
@@ -92,7 +98,8 @@ export function PanelSkeletons({ width, keys, saved }: PanelSkeletonsProps) {
             height: it.h * rowH + (it.h - 1) * GAP,
           }}
         >
-          <div className="min-h-5 text-xs font-medium text-muted-foreground">
+          <div className="flex min-h-5 items-center gap-1 text-xs font-medium text-muted-foreground">
+            <Icon id={it.i} />
             {panelTitle(it.i, "generic", t)}
           </div>
           <div className="min-h-0 flex-1">

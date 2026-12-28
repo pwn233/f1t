@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react";
-import { EllipsisIcon } from "lucide-react";
+import { EllipsisIcon, type LucideIcon } from "lucide-react";
 import { ActionMenu, type ActionItem } from "@/components/files/ActionMenu";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,8 @@ export const PanelEditContext = createContext<{
   actions: ActionItem[];
   handle: boolean;
   size?: string;
+  /** The Panel's icon, shown muted before its title. */
+  icon?: LucideIcon;
 } | null>(null);
 
 interface PanelProps {
@@ -46,6 +48,9 @@ export function Panel({ title, aside, children, className, style }: PanelProps) 
             >
               ⠿
             </span>
+          )}
+          {edit?.icon && (
+            <edit.icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
           )}
           <h2 className="truncate text-xs font-medium">{title}</h2>
         </div>

@@ -27,7 +27,8 @@ import { cn } from "@/lib/utils";
 import { useFiles } from "@/store/files";
 import { useLayout } from "@/store/layout";
 import { ChartPanel } from "./ChartPanel";
-import { HiddenPanelsTile } from "./HiddenPanelsTile";
+import { HiddenPanelsButton } from "./HiddenPanelsButton";
+import { panelIcon } from "./panel-icons";
 import { useSwapDrag } from "./useSwapDrag";
 import { DetailsPanel } from "./DetailsPanel";
 import { PanelEditContext, Placeholder } from "./Panel";
@@ -213,6 +214,7 @@ export function PanelGrid() {
                   value={{
                     actions: actions(it),
                     handle: !touch,
+                    icon: panelIcon(it.i),
                     size: resizing?.id === it.i ? `${resizing.w}×${resizing.h}` : undefined,
                   }}
                 >
@@ -229,7 +231,7 @@ export function PanelGrid() {
   return (
     <div ref={host} className="flex min-w-0 flex-col gap-2">
       <div ref={bind}>{body}</div>
-      {baseline && <HiddenPanelsTile />}
+      {baseline && <HiddenPanelsButton />}
     </div>
   );
 }

@@ -7,7 +7,10 @@ const axe = async (page: Page) => {
     () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
   );
   await page.waitForFunction(() =>
-    document.getAnimations().every((a) => a.playState !== "running"),
+    document
+      .getAnimations()
+      // Endless ones (loading shimmer) never finish: only wait for transitions that end.
+      .every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
   );
   return (await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.help}`);
 };
@@ -21,7 +24,12 @@ const item = (page: Page, id: string) => page.locator(`[data-panel="${id}"]`);
 /** A panel's top within the grid. */
 /** Wait until react-grid-layout's move transitions have finished. */
 const settled = (page: Page) =>
-  page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
+  page.waitForFunction(() =>
+    document
+      .getAnimations()
+      // Endless ones (loading shimmer) never finish: only wait for transitions that end.
+      .every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
+  );
 const top = async (page: Page, id: string) =>
   Math.round(
     (await item(page, id).boundingBox())!.y -
