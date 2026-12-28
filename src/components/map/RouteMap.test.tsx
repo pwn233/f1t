@@ -19,6 +19,8 @@ const fake = vi.hoisted(() => {
     controls: unknown[] = [];
     layout = new Map<string, string>();
     fitBounds = vi.fn();
+    zoomIn = vi.fn();
+    zoomOut = vi.fn();
     removed = false;
     els: HTMLElement[] = [];
     resize = vi.fn();
@@ -164,6 +166,10 @@ describe("RouteMap", () => {
     act(() => m.fire("load"));
     fireEvent.click(screen.getByRole("button", { name: "Fit" }));
     expect(m.fitBounds).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "In" }));
+    fireEvent.click(screen.getByRole("button", { name: "Out" }));
+    expect(m.zoomIn).toHaveBeenCalled();
+    expect(m.zoomOut).toHaveBeenCalled();
     const markers = screen.getByRole("button", { name: "Markers" });
     expect(markers.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(markers);
@@ -195,6 +201,7 @@ describe("RouteMap", () => {
     renderMap({ interactive: false });
     const m = await map();
     expect(m.controls).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: "In" })).toBeNull();
     expect(m.handlers.has("mousemove")).toBe(false);
   });
 

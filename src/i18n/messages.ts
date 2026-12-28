@@ -174,7 +174,7 @@ const en = {
   reset: "Reset",
   resetLayout: "Reset panel layout",
   layoutReset: "Panel layout reset.",
-  dragToMove: "Drag to move",
+  dragToMove: "Drag onto a panel to swap",
   resizeGrip: "Drag to resize",
 };
 
@@ -343,7 +343,7 @@ const th: Messages = {
   reset: "รีเซ็ต",
   resetLayout: "รีเซ็ตการจัดวางแผง",
   layoutReset: "รีเซ็ตการจัดวางแผงแล้ว",
-  dragToMove: "ลากเพื่อย้าย",
+  dragToMove: "ลากไปวางบนแผงอื่นเพื่อสลับ",
   resizeGrip: "ลากเพื่อปรับขนาด",
   dismiss: "ปิด",
 };

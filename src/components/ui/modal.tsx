@@ -6,6 +6,7 @@ import { Drawer } from "@base-ui/react/drawer";
 import { XIcon } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
+import { Tip } from "@/components/ui/tooltip";
 import { useIsTouchLayout } from "@/hooks/useMediaQuery";
 import { useT } from "@/i18n/useT";
 
@@ -55,13 +56,15 @@ export function ModalContent({
   const drawer = useModalIsDrawer();
   const Close = drawer ? Drawer.Close : Dialog.Close;
   const close = showCloseButton && (
-    <Close
-      data-slot="modal-close"
-      render={<Button variant="ghost" className="absolute top-3 right-3" size="icon-sm" />}
-    >
-      <XIcon />
-      <span className="sr-only">{t.close}</span>
-    </Close>
+    <Tip label={t.close}>
+      <Close
+        data-slot="modal-close"
+        render={<Button variant="ghost" className="absolute top-3 right-3" size="icon-sm" />}
+      >
+        <XIcon />
+        <span className="sr-only">{t.close}</span>
+      </Close>
+    </Tip>
   );
   const surface =
     "flex flex-col gap-4 bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg outline-none";

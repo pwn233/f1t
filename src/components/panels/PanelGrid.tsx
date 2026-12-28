@@ -24,6 +24,7 @@ import {
 import { CHART_METRICS, type ChartMetric } from "@/panels/units";
 import { useIsTouchLayout } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
+import { Tip } from "@/components/ui/tooltip";
 import { useFiles } from "@/store/files";
 import { useLayout } from "@/store/layout";
 import { ChartPanel } from "./ChartPanel";
@@ -47,9 +48,12 @@ function grip(label: string) {
       <span
         ref={ref as Ref<HTMLSpanElement>}
         className={`grip react-resizable-handle react-resizable-handle-${axis}`}
-        title={label}
         aria-hidden="true"
       >
+        {/* The tooltip sits on an inner layer: react-resizable clones this outer handle. */}
+        <Tip label={label}>
+          <span className="absolute inset-0" />
+        </Tip>
         <svg viewBox="0 0 20 20" width="20" height="20">
           <path
             d="M18 6 L6 18 M18 11 L11 18 M18 16 L16 18"

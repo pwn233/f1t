@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Landing } from "@/components/shell/Landing";
 import { Toaster } from "@/components/shell/Toaster";
+import { loadTooltips } from "@/components/ui/tooltip";
 import { TopBar } from "@/components/shell/TopBar";
 import { useApplySettings } from "@/hooks/useApplySettings";
 import { usePageScrollHint } from "@/hooks/useScrollHint";
@@ -53,6 +54,7 @@ export default function App({ onFiles = addFiles }: AppProps) {
     const run = () => {
       void loadViewer();
       void loadSettings();
+      void loadTooltips();
       warmDecoder();
     };
     if (window.requestIdleCallback) {
