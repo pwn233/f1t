@@ -78,7 +78,6 @@ const en = {
   // Panels (SPEC §4)
   summary: "Summary",
   routeMap: "Route map",
-  routeMapSoon: "The route map arrives in build step 7.",
   speed: "Speed",
   pace: "Pace",
   heartRate: "Heart rate",
@@ -142,6 +141,20 @@ const en = {
   thePrimaryFile: "the primary file",
   fileLetterName: (letter: string) => `file ${letter}`,
   delta: (value: string) => `Δ ${value}`,
+
+  // Route map (SPEC §5)
+  nounGps: "GPS",
+  openMap: "Open the route map",
+  closeMap: "Close map",
+  fitTracks: "Fit to tracks",
+  startFinish: "Start and finish markers",
+  fullScreen: "Full screen",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
+  noWebgl: "Map background unavailable on this device",
+  noBasemap: "Map background unavailable offline",
+  scrub: "Position along the route",
+  stripMetric: "Value",
 };
 
 /** Same keys as English; strings stay strings, message functions keep their signature. */
@@ -219,7 +232,6 @@ const th: Messages = {
 
   summary: "สรุป",
   routeMap: "แผนที่เส้นทาง",
-  routeMapSoon: "แผนที่เส้นทางจะมาในขั้นที่ 7",
   speed: "ความเร็ว",
   pace: "เพซ",
   heartRate: "อัตราการเต้นหัวใจ",
@@ -279,6 +291,19 @@ const th: Messages = {
   thePrimaryFile: "ไฟล์หลัก",
   fileLetterName: (letter) => `ไฟล์ ${letter}`,
   delta: (value) => `Δ ${value}`,
+
+  nounGps: "GPS",
+  openMap: "เปิดแผนที่เส้นทาง",
+  closeMap: "ปิดแผนที่",
+  fitTracks: "พอดีกับเส้นทาง",
+  startFinish: "หมุดจุดเริ่มและจุดสิ้นสุด",
+  fullScreen: "เต็มหน้าจอ",
+  zoomIn: "ซูมเข้า",
+  zoomOut: "ซูมออก",
+  noWebgl: "อุปกรณ์นี้แสดงพื้นหลังแผนที่ไม่ได้",
+  noBasemap: "แสดงพื้นหลังแผนที่ไม่ได้ขณะออฟไลน์",
+  scrub: "ตำแหน่งบนเส้นทาง",
+  stripMetric: "ค่า",
   dismiss: "ปิด",
 };
 

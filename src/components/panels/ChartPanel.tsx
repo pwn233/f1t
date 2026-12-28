@@ -4,7 +4,7 @@ import { useIsDark } from "@/hooks/useApplySettings";
 import { useT } from "@/i18n/useT";
 import type { Messages } from "@/i18n/messages";
 import { formatDuration } from "@/lib/format";
-import { buildLine, cropLine, lapXs, lastX, overhang, valueAt } from "@/panels/prepare";
+import { alignAxis, buildLine, cropLine, lapXs, lastX, overhang, valueAt } from "@/panels/prepare";
 import { displayUnit, distanceUnit, speedMode, type ChartMetric } from "@/panels/units";
 import type { VisibleFile } from "@/panels/visible";
 import { useSettings } from "@/store/settings";
@@ -69,7 +69,10 @@ export function ChartPanel({
   );
   const dUnit = useMemo(() => distanceUnit(units), [units]);
   // Distance needs every file to have one; otherwise all files align on Moving time.
-  const axis = files.every((f) => f.activity.series.metrics.distance) ? xAxis : "time";
+  const axis = alignAxis(
+    files.map((f) => f.activity),
+    xAxis,
+  );
   // The Baseline's length sets the x-range; longer files are Cropped (SPEC §3).
   const { lines, over, xMax } = useMemo(() => {
     const max = lastX(baseline.activity, axis, dUnit);

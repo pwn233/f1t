@@ -4,9 +4,10 @@ import { columnsFor, defaultLayout, rowHeightFor, type PanelId } from "@/panels/
 import { CHART_METRICS, type ChartMetric } from "@/panels/units";
 import { baselineOf, visibleFiles } from "@/panels/visible";
 import { useFiles } from "@/store/files";
+import { RouteMapPanel } from "@/components/map/RouteMapPanel";
 import { ChartPanel } from "./ChartPanel";
 import { DetailsPanel } from "./DetailsPanel";
-import { Panel, Placeholder } from "./Panel";
+import { Placeholder } from "./Panel";
 import { SummaryPanel } from "./SummaryPanel";
 import { ZonesPanel } from "./ZonesPanel";
 
@@ -65,11 +66,7 @@ export function PanelGrid() {
         case "zones":
           return <ZonesPanel key={id} files={ordered} style={style} />;
         default:
-          return (
-            <Panel key={id} title={t.routeMap} style={style}>
-              <Placeholder>{t.routeMapSoon}</Placeholder>
-            </Panel>
-          );
+          return <RouteMapPanel key={id} files={ordered} baseline={baseline} style={style} />;
       }
     });
   }

@@ -174,3 +174,8 @@ export function overhang(lengths: number[], baseLength: number): number[] {
   // Ignore sub-0.5% differences: the same ride twice shouldn't read as cropped.
   return lengths.map((len) => (len - baseLength > baseLength * 0.005 ? len - baseLength : 0));
 }
+
+/** Distance needs every file to have one; otherwise all files align on Moving time (SPEC §3). */
+export function alignAxis(activities: Activity[], axis: XAxis): XAxis {
+  return activities.every((a) => a.series.metrics.distance) ? axis : "time";
+}

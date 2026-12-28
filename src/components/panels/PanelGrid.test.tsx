@@ -6,6 +6,8 @@ import { useFiles } from "@/store/files";
 import { DEFAULT_SETTINGS, useSettings } from "@/store/settings";
 import { fixtureFile, settle } from "@/test/fixtures";
 import type { UplotChartProps } from "./chart-types";
+import { useCursor } from "@/panels/cursor";
+import { setMedia } from "@/test/setup";
 
 // happy-dom has no canvas: stand in for the uPlot chunk, keeping its contract.
 vi.mock("@/components/panels/UplotChart", () => ({
@@ -21,6 +23,29 @@ vi.mock("@/components/panels/UplotChart", () => ({
     />
   ),
 }));
+
+// No WebGL in happy-dom: stand in for the MapLibre chunk.
+vi.mock("@/components/map/RouteMap", () => ({
+  default: (p: { tracks: unknown[]; interactive: boolean }) => (
+    <div
+      data-testid="route-map"
+      data-tracks={p.tracks.length}
+      data-interactive={String(p.interactive)}
+    />
+  ),
+}));
+
+class FakeIntersectionObserver {
+  private readonly cb: IntersectionObserverCallback;
+  constructor(cb: IntersectionObserverCallback) {
+    this.cb = cb;
+  }
+  observe() {
+    this.cb([{ isIntersecting: true } as IntersectionObserverEntry], this as never);
+  }
+  disconnect() {}
+  unobserve() {}
+}
 
 let width = 1280;
 class FakeResizeObserver {
@@ -39,6 +64,7 @@ const m = messages.en;
 beforeEach(() => {
   width = 1280;
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
   useSettings.setState(DEFAULT_SETTINGS);
 });
 
@@ -73,7 +99,7 @@ describe("one ride", () => {
     ])
       expect(await slider(title)).toBeTruthy();
     expect(within(panel(m.zones)).getByText("15:56")).toBeTruthy();
-    expect(within(panel(m.routeMap)).getByText(m.routeMapSoon)).toBeTruthy();
+    expect((await within(panel(m.routeMap)).findByTestId("route-map")).dataset.tracks).toBe("1");
     expect(Number((await slider(m.speed)).dataset.laps)).toBeCloseTo(4.37, 2);
   });
 
@@ -196,5 +222,33 @@ describe("deltaText", () => {
     expect(
       deltaText({ value: 1, computed: false }, { value: 2, computed: false }, nan),
     ).toBeUndefined();
+  });
+});
+
+describe("route map panel", () => {
+  it("is interactive on desktop, a preview that opens a full-screen drawer on touch", async () => {
+    await open("ride.fit");
+    expect((await screen.findByTestId("route-map")).dataset.interactive).toBe("true");
+  });
+
+  it("opens the drawer with a scrub strip on touch", async () => {
+    setMedia("(pointer: coarse)", true);
+    await open("ride.fit", "ride.fit");
+    expect((await screen.findByTestId("route-map")).dataset.interactive).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: m.openMap }));
+    const drawer = await screen.findByRole("dialog");
+    expect(within(drawer).getByTestId("route-map").dataset.interactive).toBe("true");
+    const slider = within(drawer).getByRole("slider", { name: m.scrub }) as HTMLInputElement;
+    act(() => void fireEvent.change(slider, { target: { value: "2" } }));
+    expect(useCursor.getState()).toMatchObject({ x: 2, source: "map" });
+    expect(within(drawer).getAllByText(/km\/h$/)).toHaveLength(2); // one value per file
+    expect(within(drawer).getByText(/^2\.0\d km$/)).toBeTruthy();
+    fireEvent.change(within(drawer).getByRole("combobox"), { target: { value: "heartRate" } });
+    expect(within(drawer).getAllByText(/bpm$/)).toHaveLength(2);
+  });
+
+  it("shows a placeholder for files without GPS", async () => {
+    await open("indoor.fit");
+    expect(within(panel(m.routeMap)).getByText(m.noMetric("GPS", false))).toBeTruthy();
   });
 });

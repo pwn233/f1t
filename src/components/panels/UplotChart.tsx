@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
+import { useCursor } from "@/panels/cursor";
 import { downsample, joinLines } from "@/panels/prepare";
 import { SYNC_KEY, type UplotChartProps } from "./chart-types";
 
@@ -57,6 +58,7 @@ export default function UplotChart(props: UplotChartProps) {
       grid: { stroke: border, width: 1 },
       ticks: { stroke: border, width: 1, size: 4 },
     };
+    let applyingMapCursor = false;
     const opts: uPlot.Options = {
       width: size.width,
       height: size.height,
@@ -94,7 +96,10 @@ export default function UplotChart(props: UplotChartProps) {
         setCursor: [
           (u) => {
             const left = u.cursor.left ?? -1;
-            latest.current.onCursor(left >= 0 ? u.posToVal(left, "x") : undefined);
+            const x = left >= 0 ? u.posToVal(left, "x") : undefined;
+            latest.current.onCursor(x);
+            // Tell the Route map, unless this move came from the map.
+            if (!applyingMapCursor) useCursor.getState().set(x, "chart");
             const w = u.over.clientWidth || 1;
             host.current?.setAttribute(
               "aria-valuenow",
@@ -142,7 +147,16 @@ export default function UplotChart(props: UplotChartProps) {
     };
     over.addEventListener("pointerdown", touch);
     over.addEventListener("pointermove", touch);
+    // The map moved the cursor: follow it without echoing it back.
+    const unsubscribe = useCursor.subscribe(({ x, source }) => {
+      if (source !== "map") return;
+      applyingMapCursor = true;
+      const left = x === undefined ? -10 : u.valToPos(x, "x");
+      (u.setCursor as SetCursor)({ left, top: u.over.clientHeight / 2 }, true, false);
+      applyingMapCursor = false;
+    });
     return () => {
+      unsubscribe();
       over.removeEventListener("pointerdown", touch);
       over.removeEventListener("pointermove", touch);
       u.destroy();
