@@ -108,3 +108,18 @@ test("clickable controls show a pointer cursor on desktop", async ({ page }, inf
   await expect(page.getByRole("dialog")).toBeVisible();
   expect(await cursors()).toEqual([]); // Settings sheet
 });
+
+// Tooltips (SPEC §8): Base UI tooltips on desktop, no native title attributes anywhere.
+test("icon controls show a tooltip on hover on desktop, and nothing uses title", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "tooltips are a desktop extra");
+  await open(page, "ride.fit");
+  expect(
+    await page.locator("[title]").evaluateAll((els) => els.map((e) => e.outerHTML.slice(0, 80))),
+  ).toEqual([]);
+  await page.getByRole("button", { name: "Change" }).hover();
+  await expect(page.getByText("Change", { exact: true }).last()).toBeVisible();
+  await page.getByRole("button", { name: "Settings" }).hover();
+  await expect(page.locator('[role="tooltip"], [data-side]').getByText("Settings")).toBeVisible();
+});

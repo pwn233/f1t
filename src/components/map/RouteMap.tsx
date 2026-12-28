@@ -1,13 +1,9 @@
 // The MapLibre route map (lazy chunk, SPEC §5): OpenFreeMap basemap, one cased track per file,
 // start/finish markers, a cursor marker per track, two-way sync with the charts.
-import { useEffect, useRef, useState } from "react";
-import {
-  Map as MapLibre,
-  NavigationControl,
-  setWorkerUrl,
-  type IControl,
-  type StyleSpecification,
-} from "maplibre-gl";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ExpandIcon, FlagIcon, MinusIcon, PlusIcon, ScanIcon } from "lucide-react";
+import { Tip } from "@/components/ui/tooltip";
+import { Map as MapLibre, setWorkerUrl, type StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { bounds, indexAtX, lineGeoJSON, MAP_DASHES, nearestPoint } from "@/map/track";
@@ -22,51 +18,6 @@ const css = (name: string) =>
 
 /** Pointer within this many pixels of a track moves the shared cursor. */
 const HOVER_PX = 24;
-
-const ICONS = {
-  fit: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/>',
-  flag: '<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.33 2q2 0 3.67-.67a1 1 0 0 1 1 .92V15a1 1 0 0 1-.4.8A6 6 0 0 1 16 17c-3 0-5-2-8-2a6 6 0 0 0-4 1.53"/>',
-  expand: '<path d="m15 15 6 6M15 9l6-6M21 16v5h-5M21 8V3h-5M3 16v5h5M3 21l6-6M3 8V3h5M9 9 3 3"/>',
-};
-
-/** A MapLibre control group of icon buttons. */
-class ButtonsControl implements IControl {
-  private el?: HTMLDivElement;
-  private readonly buttons: {
-    label: string;
-    icon: string;
-    onClick: () => void;
-    pressed?: () => boolean;
-  }[];
-  constructor(
-    buttons: { label: string; icon: string; onClick: () => void; pressed?: () => boolean }[],
-  ) {
-    this.buttons = buttons;
-  }
-  onAdd() {
-    const el = document.createElement("div");
-    el.className = "maplibregl-ctrl maplibregl-ctrl-group";
-    for (const b of this.buttons) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.style.color = "#333"; // MapLibre's controls stay white in both themes; match its icons
-      btn.title = b.label;
-      btn.setAttribute("aria-label", b.label);
-      if (b.pressed) btn.setAttribute("aria-pressed", String(b.pressed()));
-      btn.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin:auto">${b.icon}</svg>`;
-      btn.addEventListener("click", () => {
-        b.onClick();
-        if (b.pressed) btn.setAttribute("aria-pressed", String(b.pressed()));
-      });
-      el.appendChild(btn);
-    }
-    this.el = el;
-    return el;
-  }
-  onRemove() {
-    this.el?.remove();
-  }
-}
 
 /** Load the basemap style; offline or blocked, fall back to a blank background (SPEC §5). */
 async function loadStyle(theme: "light" | "dark"): Promise<StyleSpecification | undefined> {
@@ -94,6 +45,10 @@ export default function RouteMap(props: RouteMapProps) {
   const host = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<"map" | "noGl">(() => (hasWebGL2() ? "map" : "noGl"));
   const [offline, setOffline] = useState(false);
+  const [controls, setControls] = useState<{
+    map: MapLibre;
+    box: ReturnType<typeof bounds>;
+  } | null>(null);
   // Without WebGL2 the SVG fallback is the finished map.
   useEffect(() => {
     if (mode === "noGl") ready.current?.();
@@ -122,10 +77,6 @@ export default function RouteMap(props: RouteMapProps) {
           pitchWithRotate: false,
           touchPitch: false,
           attributionControl: { compact: true },
-          locale: {
-            "NavigationControl.ZoomIn": labels.zoomIn,
-            "NavigationControl.ZoomOut": labels.zoomOut,
-          },
         });
       } catch {
         setMode("noGl"); // WebGL2 context creation can still fail
@@ -135,35 +86,8 @@ export default function RouteMap(props: RouteMapProps) {
       ro.observe(host.current!);
       const casing = themeKey === "dark" ? "#000000" : "#ffffff";
       const colorOf = (slot: number) => (single ? css("--foreground") : css(MAP_COLOR_VARS[slot]!));
-      let markersOn = true;
-
-      if (interactive) {
-        m.addControl(new NavigationControl({ showCompass: false }), "top-right");
-        m.addControl(
-          new ButtonsControl([
-            {
-              label: labels.fitTracks,
-              icon: ICONS.fit,
-              onClick: () => box && m.fitBounds(box, { padding: 28 }),
-            },
-            {
-              label: labels.startFinish,
-              icon: ICONS.flag,
-              pressed: () => markersOn,
-              onClick: () => {
-                markersOn = !markersOn;
-                tracks.forEach((_, i) =>
-                  m.setLayoutProperty(`se-${i}`, "visibility", markersOn ? "visible" : "none"),
-                );
-              },
-            },
-            ...(onExpand
-              ? [{ label: labels.fullScreen, icon: ICONS.expand, onClick: onExpand }]
-              : []),
-          ]),
-          "top-right",
-        );
-      }
+      // The toolbar (zoom, fit, markers, full screen) is React, over the map: see below.
+      if (interactive) setControls({ map: m, box });
 
       m.on("load", () => {
         tracks.forEach((t, i) => {
@@ -254,6 +178,8 @@ export default function RouteMap(props: RouteMapProps) {
         };
         showCursor(useCursor.getState().x);
         unsubscribe = useCursor.subscribe(({ x }) => showCursor(x));
+        // MapLibre's attribution toggle keeps its aria-label; no native title tooltip (SPEC §8).
+        host.current?.querySelector(".maplibregl-ctrl-attrib-button")?.removeAttribute("title");
         ready.current?.();
         host.current?.setAttribute("data-ready", "true");
       });
@@ -290,6 +216,7 @@ export default function RouteMap(props: RouteMapProps) {
 
     return () => {
       cancelled = true;
+      setControls(null);
       unsubscribe();
       ro.disconnect();
       map?.remove();
@@ -305,6 +232,74 @@ export default function RouteMap(props: RouteMapProps) {
           {labels.noBasemap}
         </p>
       )}
+      {controls && (
+        <MapToolbar
+          map={controls.map}
+          box={controls.box}
+          markers={tracks.length}
+          onExpand={onExpand}
+          labels={labels}
+        />
+      )}
+    </div>
+  );
+}
+
+interface MapToolbarProps {
+  map: MapLibre;
+  box: ReturnType<typeof bounds>;
+  /** How many tracks have start/finish marker layers (se-0 … se-n). */
+  markers: number;
+  onExpand?: () => void;
+  labels: RouteMapProps["labels"];
+}
+
+const TOOL =
+  "flex size-8 items-center justify-center text-[#333] hover:bg-black/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#333] [&_svg]:size-4.5";
+
+/**
+ * The map's controls (SPEC §5), drawn by React over the map so they share the app's icons and
+ * tooltips: zoom, fit to tracks, start/finish markers and full screen. White like MapLibre's own
+ * controls in both themes.
+ */
+function MapToolbar({ map, box, markers, onExpand, labels }: MapToolbarProps) {
+  const [markersOn, setMarkersOn] = useState(true);
+  const group =
+    "flex flex-col overflow-hidden rounded-md bg-white shadow-[0_0_0_2px_rgb(0_0_0/0.1)]";
+  const tool = (label: string, icon: ReactNode, onClick: () => void, pressed?: boolean) => (
+    <Tip label={label} side="left">
+      <button
+        type="button"
+        aria-label={label}
+        aria-pressed={pressed}
+        className={TOOL}
+        onClick={onClick}
+      >
+        {icon}
+      </button>
+    </Tip>
+  );
+  const toggleMarkers = () => {
+    const on = !markersOn;
+    for (let i = 0; i < markers; i++)
+      map.setLayoutProperty(`se-${i}`, "visibility", on ? "visible" : "none");
+    setMarkersOn(on);
+  };
+  return (
+    <div className="absolute top-2.5 right-2.5 z-10 flex flex-col gap-2.5">
+      <div className={group}>
+        {tool(labels.zoomIn, <PlusIcon aria-hidden="true" />, () => map.zoomIn())}
+        {tool(labels.zoomOut, <MinusIcon aria-hidden="true" />, () => map.zoomOut())}
+      </div>
+      <div className={group}>
+        {tool(
+          labels.fitTracks,
+          <ScanIcon aria-hidden="true" />,
+          () => box && map.fitBounds(box, { padding: 28 }),
+        )}
+        {tool(labels.startFinish, <FlagIcon aria-hidden="true" />, toggleMarkers, markersOn)}
+        {onExpand && tool(labels.fullScreen, <ExpandIcon aria-hidden="true" />, onExpand)}
+      </div>
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { Tip } from "@/components/ui/tooltip";
+import { useIsTouchLayout } from "@/hooks/useMediaQuery";
 import { useScrollHint } from "@/hooks/useScrollHint";
 import type { CSSProperties } from "react";
 import { FileDot } from "@/components/files/FileDot";
@@ -65,14 +67,15 @@ function Value({ stat, unit }: { stat: Stat | undefined; unit: DisplayUnit }) {
   if (!stat) return <span className="text-muted-foreground">–</span>;
   const v = unit.convert(stat.value);
   return (
-    <span
-      className="text-base font-medium tabular-nums"
-      title={stat.computed ? t.computed : undefined}
-    >
+    <span className="text-base font-medium tabular-nums">
       {stat.computed && (
-        <span className="mr-0.5 text-muted-foreground" aria-label={t.computed}>
-          ≈
-        </span>
+        // Desktop: a tooltip; phone and tablet: the footnote under the stats (SPEC §8).
+        <Tip label={t.computed}>
+          <span className="mr-0.5 text-muted-foreground">
+            <span aria-hidden="true">≈</span>
+            <span className="sr-only">{t.computed}: </span>
+          </span>
+        </Tip>
       )}
       {Number.isNaN(v) ? "–" : unit.format(v)}
       {unit.unit && (
@@ -106,6 +109,7 @@ function Delta({ text }: { text: string | undefined }) {
 export function SummaryPanel({ files, style }: { files: VisibleFile[]; style?: CSSProperties }) {
   const t = useT();
   const hint = useScrollHint<HTMLElement>();
+  const touch = useIsTouchLayout();
   const { units, tempUnit } = useSettings();
   const sport = files[0]!.activity.sport;
   const shown = rows(t, sport, { units, tempUnit }).filter((r) =>
@@ -129,6 +133,11 @@ export function SummaryPanel({ files, style }: { files: VisibleFile[]; style?: C
               </dd>
             </div>
           ))}
+          {touch && shown.some((r) => stats[r.key]?.computed) && (
+            <p aria-hidden="true" className="col-span-full text-xs text-muted-foreground">
+              ≈ {t.computed}
+            </p>
+          )}
         </dl>
       </Panel>
     );
@@ -179,6 +188,11 @@ export function SummaryPanel({ files, style }: { files: VisibleFile[]; style?: C
             ))}
           </tbody>
         </table>
+        {touch && shown.some((r) => files.some((f) => f.activity.stats[r.key]?.computed)) && (
+          <p aria-hidden="true" className="pt-1 text-xs text-muted-foreground">
+            ≈ {t.computed}
+          </p>
+        )}
       </div>
     </Panel>
   );

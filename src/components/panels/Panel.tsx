@@ -1,3 +1,4 @@
+import { Tip } from "@/components/ui/tooltip";
 import { createContext, useContext, type ReactNode } from "react";
 import { EllipsisIcon, type LucideIcon } from "lucide-react";
 import { ActionMenu, type ActionItem } from "@/components/files/ActionMenu";
@@ -41,13 +42,14 @@ export function Panel({ title, aside, children, className, style }: PanelProps) 
       <header className="flex min-h-5 flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <div className="flex min-w-0 items-center gap-1">
           {edit?.handle && (
-            <span
-              className="drag-handle -my-2 -ml-1 flex size-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-base text-muted-foreground hover:bg-muted active:cursor-grabbing"
-              title={t.dragToMove}
-              aria-hidden="true"
-            >
-              ⠿
-            </span>
+            <Tip label={t.dragToMove}>
+              <span
+                className="drag-handle -my-2 -ml-1 flex size-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-base text-muted-foreground hover:bg-muted active:cursor-grabbing"
+                aria-hidden="true"
+              >
+                ⠿
+              </span>
+            </Tip>
           )}
           {edit?.icon && (
             <edit.icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />

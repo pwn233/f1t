@@ -161,9 +161,18 @@ describe("a run", () => {
     expect(screen.queryByRole("region", { name: m.zones })).toBeNull();
   });
 
-  it("marks computed stats with ≈", async () => {
+  it("marks computed stats with ≈, named for screen readers; phones get a footnote", async () => {
     await open("run.fit");
-    expect(within(panel(m.summary)).getAllByLabelText(m.computed).length).toBeGreaterThan(0);
+    const summary = panel(m.summary);
+    expect(within(summary).getAllByText("≈").length).toBeGreaterThan(0);
+    expect(within(summary).getAllByText(`${m.computed}:`).length).toBeGreaterThan(0);
+    expect(within(summary).queryByText(`≈ ${m.computed}`)).toBeNull(); // desktop: a tooltip instead
+  });
+
+  it("shows the computed footnote and zone limits inline on touch", async () => {
+    setMedia("(pointer: coarse)", true);
+    await open("ride.fit");
+    expect(within(panel(m.zones)).getByText("≤120")).toBeTruthy();
   });
 });
 
@@ -295,7 +304,7 @@ describe("panel editing, always on (SPEC §6)", () => {
     expect(screen.queryByRole("button", { name: m.edit })).toBeNull();
     expect(screen.queryByRole("toolbar")).toBeNull();
     expect(screen.getByRole("button", { name: m.panelActions(m.speed) })).toBeTruthy();
-    expect(within(panel(m.summary)).getByTitle(m.dragToMove)).toBeTruthy();
+    expect(panel(m.summary).querySelector(".drag-handle")).not.toBeNull();
     expect(within(panel(m.summary)).queryByText("2×3")).toBeNull();
     expect(screen.queryByRole("button", { name: /^Hidden panels/ })).toBeNull(); // nothing hidden
   });
@@ -333,7 +342,7 @@ describe("panel editing, always on (SPEC §6)", () => {
   it("on touch, Lifts by long-press instead of a handle; ⋯ stays", async () => {
     setMedia("(pointer: coarse)", true);
     await open("ride.fit");
-    expect(within(panel(m.summary)).queryByTitle(m.dragToMove)).toBeNull();
+    expect(panel(m.summary).querySelector(".drag-handle")).toBeNull();
     expect(screen.getByRole("button", { name: m.panelActions(m.summary) })).toBeTruthy();
   });
 

@@ -1,3 +1,4 @@
+import { Tip } from "@/components/ui/tooltip";
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Menu } from "@base-ui/react/menu";
@@ -88,7 +89,14 @@ export function ActionMenu({
 
   return (
     <Menu.Root>
-      <Menu.Trigger render={trigger}>{text ?? icon}</Menu.Trigger>
+      {text ? (
+        <Menu.Trigger render={trigger}>{text}</Menu.Trigger>
+      ) : (
+        // An icon-only trigger names itself with a tooltip on desktop.
+        <Tip label={label} side="bottom">
+          <Menu.Trigger render={trigger}>{icon}</Menu.Trigger>
+        </Tip>
+      )}
       <Menu.Portal>
         <Menu.Positioner className="z-50 outline-none" sideOffset={4} align="end">
           <Menu.Popup

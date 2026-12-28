@@ -1,3 +1,4 @@
+import { Tip } from "@/components/ui/tooltip";
 import { useRef, useState, type Ref } from "react";
 import {
   ArrowLeftRightIcon,
@@ -207,27 +208,26 @@ function SingleFile({ file, onAdd, onReplace }: { file: OpenFile } & CardProps) 
       <FileDot slot={file.slot} ink />
       <FileText file={file} />
       <div className="flex shrink-0 items-center">
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t.change}
-          title={t.change}
-          onClick={() => onReplace(file.id)}
-        >
-          <ArrowLeftRightIcon aria-hidden="true" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t.remove}
-          title={t.remove}
-          onClick={() => remove(file.id)}
-        >
-          <XIcon aria-hidden="true" />
-        </Button>
-        <Button variant="ghost" size="icon" aria-label={t.add} title={t.add} onClick={onAdd}>
-          <PlusIcon aria-hidden="true" />
-        </Button>
+        <Tip label={t.change}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t.change}
+            onClick={() => onReplace(file.id)}
+          >
+            <ArrowLeftRightIcon aria-hidden="true" />
+          </Button>
+        </Tip>
+        <Tip label={t.remove}>
+          <Button variant="ghost" size="icon" aria-label={t.remove} onClick={() => remove(file.id)}>
+            <XIcon aria-hidden="true" />
+          </Button>
+        </Tip>
+        <Tip label={t.add}>
+          <Button variant="ghost" size="icon" aria-label={t.add} onClick={onAdd}>
+            <PlusIcon aria-hidden="true" />
+          </Button>
+        </Tip>
       </div>
     </div>
   );

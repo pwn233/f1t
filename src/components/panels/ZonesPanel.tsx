@@ -1,3 +1,5 @@
+import { Tip } from "@/components/ui/tooltip";
+import { useIsTouchLayout } from "@/hooks/useMediaQuery";
 import { useScrollHint } from "@/hooks/useScrollHint";
 import type { CSSProperties } from "react";
 import { FileDot } from "@/components/files/FileDot";
@@ -30,16 +32,7 @@ function Bars({
           key={i}
           className="grid grid-cols-[2.5rem_1fr_4rem] items-center gap-2 text-xs tabular-nums"
         >
-          <span
-            className="text-muted-foreground"
-            title={
-              zones.highBoundaries[i] !== undefined
-                ? `≤ ${zones.highBoundaries[i]} ${unit}`
-                : undefined
-            }
-          >
-            Z{i + 1}
-          </span>
+          <ZoneLabel n={i + 1} limit={zones.highBoundaries[i]} unit={unit} />
           <span className="h-3 rounded-sm bg-muted">
             <span
               className={cn("block h-full rounded-sm", !ink && BARS[slot])}
@@ -93,4 +86,28 @@ export function ZonesPanel({ files, style }: { files: VisibleFile[]; style?: CSS
       </div>
     </Panel>
   );
+}
+
+/**
+ * A zone's name and upper limit (SPEC §8): the limit is a tooltip on desktop and inline text on
+ * phone and tablet; screen readers always get it.
+ */
+function ZoneLabel({ n, limit, unit }: { n: number; limit?: number; unit: string }) {
+  const touch = useIsTouchLayout();
+  const text = limit === undefined ? undefined : `≤ ${limit} ${unit}`;
+  const name = (
+    <span className="text-muted-foreground">
+      Z{n}
+      {text && !touch && <span className="sr-only"> {text}</span>}
+    </span>
+  );
+  if (!text) return name;
+  if (touch)
+    return (
+      <span className="flex flex-col leading-tight text-muted-foreground">
+        Z{n}
+        <span className="text-[0.625rem]">≤{limit}</span>
+      </span>
+    );
+  return <Tip label={text}>{name}</Tip>;
 }
