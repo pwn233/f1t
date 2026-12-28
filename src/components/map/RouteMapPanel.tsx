@@ -30,6 +30,7 @@ import { CHART_METRICS, displayUnit, distanceUnit, type ChartMetric } from "@/pa
 import type { VisibleFile } from "@/panels/visible";
 import { useSettings } from "@/store/settings";
 import type { MapTrack, RouteMapProps } from "./map-types";
+import { TrackSvg } from "./TrackSvg";
 
 const RouteMap = lazy(() => import("./RouteMap"));
 
@@ -68,6 +69,8 @@ export function RouteMapPanel({ files, baseline, style }: RouteMapPanelProps) {
   const dark = useIsDark();
   const { units, xAxis } = useSettings();
   const [open, setOpen] = useState(false);
+  const [mapReady, setMapReady] = useState(false);
+  const onReady = useCallback(() => setMapReady(true), []);
   const { ref, seen } = useSeen<HTMLDivElement>();
   const dUnit = useMemo(() => distanceUnit(units), [units]);
   const axis = alignAxis(
@@ -115,6 +118,7 @@ export function RouteMapPanel({ files, baseline, style }: RouteMapPanelProps) {
         cooperative={!inDrawer}
         themeKey={themeKey}
         onExpand={inDrawer ? undefined : expand}
+        onReady={inDrawer ? undefined : onReady}
         labels={labels}
       />
     </Suspense>
@@ -124,6 +128,12 @@ export function RouteMapPanel({ files, baseline, style }: RouteMapPanelProps) {
     <Panel title={t.routeMap} style={style}>
       <div ref={ref} className="relative h-full">
         {seen && !open && map(false)}
+        {/* Until MapLibre and the basemap have drawn, show the route as a plain track. */}
+        {!mapReady && !open && (
+          <div data-map-loading className="pointer-events-none absolute inset-0 bg-background">
+            <TrackSvg tracks={tracks} single={single} note={t.loadingMap} />
+          </div>
+        )}
         {touch && (
           <button
             type="button"

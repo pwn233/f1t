@@ -26,6 +26,7 @@ import { useLayout } from "@/store/layout";
 import { ChartPanel } from "./ChartPanel";
 import { DetailsPanel } from "./DetailsPanel";
 import { PanelEditContext, Placeholder } from "./Panel";
+import { PanelSkeletons } from "./PanelSkeletons";
 import { SummaryPanel } from "./SummaryPanel";
 import { usePanels } from "./usePanels";
 import { ZonesPanel } from "./ZonesPanel";
@@ -81,7 +82,9 @@ export function PanelGrid() {
   const cols = COLS[bp];
 
   let body: ReactNode = null;
-  if (settled && !baseline) {
+  if (!settled && !baseline) {
+    body = <PanelSkeletons width={width} keys={shown} saved={saved[bp]} />;
+  } else if (settled && !baseline) {
     body = <Placeholder>{t.allHidden}</Placeholder>;
   } else if (baseline && width > 0) {
     const items = resolveLayout(saved[bp], shown, bp);

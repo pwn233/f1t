@@ -11,8 +11,10 @@ async function ready(page: Page, withMap = false) {
   await page.mouse.move(0, 0);
   await page.evaluate(() => document.fonts.ready);
   // The map starts after the charts, at an idle moment: wait for it rather than for its absence.
-  if (withMap)
+  if (withMap) {
     await expect(page.getByTestId("maplibre").first()).toHaveAttribute("data-ready", "true");
+    await expect(page.locator("[data-map-loading]")).toHaveCount(0); // the track-first stand-in has gone
+  }
   await page.evaluate(
     () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
   );

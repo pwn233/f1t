@@ -17,6 +17,8 @@ export interface RouteMapProps {
   themeKey: "light" | "dark";
   /** Shows the full-screen button. */
   onExpand?: () => void;
+  /** Called once the basemap (or its blank fallback) and the tracks have drawn. */
+  onReady?: () => void;
   labels: {
     fitTracks: string;
     startFinish: string;
