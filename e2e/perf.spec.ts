@@ -45,6 +45,9 @@ test("keyboard only: reach a chart and scrub it, with a visible focus ring", asy
   expect(ring).not.toBe("none");
   await page.keyboard.press("ArrowRight");
   await expect(speed).toHaveAttribute("aria-valuetext", /km, A \d+\.\d km\/h$/);
+  // Tabbing past icon buttons opens their tooltips on focus; let the last one finish closing
+  // (a tooltip popup sits outside the page landmarks while it fades).
+  await expect(page.locator('[data-slot="tooltip"]')).toHaveCount(0);
   const violations = (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id);
   expect(violations).toEqual([]);
 });
