@@ -51,7 +51,7 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
           <ModalTitle>{t.settings}</ModalTitle>
           <ModalDescription className="sr-only">{t.settings}</ModalDescription>
         </ModalHeader>
-        <div className="flex flex-col gap-5 overflow-y-auto px-4 pb-6">
+        <div className="flex min-h-0 flex-col gap-5 overflow-y-auto px-4 pb-6">
           <Group title={t.appearance}>
             <Row label={t.theme}>
               <Segmented

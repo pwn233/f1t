@@ -67,7 +67,7 @@ function Picker({
               {pick.name} · {t.pickSessionsHint(pick.max)}
             </ModalDescription>
           </ModalHeader>
-          <div className="overflow-y-auto px-4">{body}</div>
+          <div className="min-h-0 overflow-y-auto px-4">{body}</div>
         </ModalContent>
       </Modal>
     );
