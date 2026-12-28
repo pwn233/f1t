@@ -6,6 +6,8 @@ export type Units = "metric" | "imperial";
 export type TempUnit = "c" | "f";
 export type Lang = "en" | "th";
 export type Smoothing = 0 | 5 | 30;
+/** Chart x-axis: Distance, or Moving time (SPEC §3 Alignment). */
+export type XAxis = "distance" | "time";
 
 export interface SettingsState {
   theme: Theme;
@@ -13,11 +15,13 @@ export interface SettingsState {
   tempUnit: TempUnit;
   lang: Lang;
   smoothing: Smoothing;
+  xAxis: XAxis;
   setTheme: (theme: Theme) => void;
   setUnits: (units: Units) => void;
   setTempUnit: (tempUnit: TempUnit) => void;
   setLang: (lang: Lang) => void;
   setSmoothing: (smoothing: Smoothing) => void;
+  setXAxis: (xAxis: XAxis) => void;
 }
 
 /** localStorage key; the origin is shared across pwn233.github.io repos, so keys are prefixed (SPEC §10). */
@@ -29,7 +33,11 @@ export const DEFAULT_SETTINGS = {
   tempUnit: "c",
   lang: "en",
   smoothing: 5,
-} as const satisfies Pick<SettingsState, "theme" | "units" | "tempUnit" | "lang" | "smoothing">;
+  xAxis: "distance",
+} as const satisfies Pick<
+  SettingsState,
+  "theme" | "units" | "tempUnit" | "lang" | "smoothing" | "xAxis"
+>;
 
 export const useSettings = create<SettingsState>()(
   persist(
@@ -40,16 +48,18 @@ export const useSettings = create<SettingsState>()(
       setTempUnit: (tempUnit) => set({ tempUnit }),
       setLang: (lang) => set({ lang }),
       setSmoothing: (smoothing) => set({ smoothing }),
+      setXAxis: (xAxis) => set({ xAxis }),
     }),
     {
       name: SETTINGS_KEY,
       version: 1,
-      partialize: ({ theme, units, tempUnit, lang, smoothing }) => ({
+      partialize: ({ theme, units, tempUnit, lang, smoothing, xAxis }) => ({
         theme,
         units,
         tempUnit,
         lang,
         smoothing,
+        xAxis,
       }),
     },
   ),

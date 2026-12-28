@@ -1,0 +1,145 @@
+import { lazy, Suspense, useMemo, useState, type CSSProperties } from "react";
+import { FileDot, fileLetter } from "@/components/files/FileDot";
+import { useIsDark } from "@/hooks/useApplySettings";
+import { useT } from "@/i18n/useT";
+import type { Messages } from "@/i18n/messages";
+import { formatDuration } from "@/lib/format";
+import { buildLine, lapXs, valueAt } from "@/panels/prepare";
+import { displayUnit, distanceUnit, speedMode, type ChartMetric } from "@/panels/units";
+import type { VisibleFile } from "@/panels/visible";
+import { useSettings } from "@/store/settings";
+import { DASHES, FILE_VARS, type ChartSeries } from "./chart-types";
+import { Panel, Placeholder } from "./Panel";
+
+const UplotChart = lazy(() => import("./UplotChart"));
+
+export function chartTitle(metric: ChartMetric, sport: string, t: Messages): string {
+  switch (metric) {
+    case "speed":
+      return speedMode(sport) === "speed" ? t.speed : t.pace;
+    case "heartRate":
+      return t.heartRate;
+    case "altitude":
+      return t.elevation;
+    case "power":
+      return t.power;
+    case "cadence":
+      return t.cadence;
+    case "temperature":
+      return t.temperature2;
+    case "grade":
+      return t.grade;
+  }
+}
+
+const NOUN: Record<ChartMetric, keyof Messages> = {
+  speed: "nounSpeed",
+  heartRate: "nounHeartRate",
+  altitude: "nounElevation",
+  power: "nounPower",
+  cadence: "nounCadence",
+  temperature: "nounTemperature",
+  grade: "nounGrade",
+};
+
+interface ChartPanelProps {
+  metric: ChartMetric;
+  files: VisibleFile[];
+  baseline: VisibleFile;
+  style?: CSSProperties;
+}
+
+/** One metric chart (SPEC §4): every Visible file overlaid, readout at the cursor in the header. */
+export function ChartPanel({ metric, files, baseline, style }: ChartPanelProps) {
+  const t = useT();
+  const { units, tempUnit, smoothing, xAxis } = useSettings();
+  const dark = useIsDark();
+  const sport = baseline.activity.sport;
+  const yUnit = useMemo(
+    () => displayUnit(metric, { units, tempUnit, sport }),
+    [metric, units, tempUnit, sport],
+  );
+  const dUnit = useMemo(() => distanceUnit(units), [units]);
+  // Distance needs every file to have one; otherwise all files align on Moving time.
+  const axis = files.every((f) => f.activity.series.metrics.distance) ? xAxis : "time";
+  const lines = useMemo(
+    () => files.map((f) => buildLine(f.activity, metric, axis, smoothing, yUnit, dUnit)),
+    [files, metric, axis, smoothing, yUnit, dUnit],
+  );
+  const single = files.length === 1;
+  const series = useMemo<ChartSeries[]>(
+    () =>
+      files.map((f, i) => ({
+        line: lines[i],
+        colorVar: single ? "--foreground" : FILE_VARS[f.slot]!,
+        dash: single ? undefined : DASHES[f.slot],
+      })),
+    [files, lines, single],
+  );
+  const formatX = useMemo(
+    () => (axis === "time" ? formatDuration : (v: number) => (Math.round(v * 10) / 10).toString()),
+    [axis],
+  );
+  const laps = useMemo(() => lapXs(baseline.activity, axis, dUnit), [baseline, axis, dUnit]);
+  const [cursor, setCursor] = useState<number | undefined>();
+
+  const title = chartTitle(metric, sport, t);
+  const noun = t[NOUN[metric]] as string;
+  if (!lines.some(Boolean)) {
+    return (
+      <Panel title={title} style={style}>
+        <Placeholder>{t.noMetric(noun, !single)}</Placeholder>
+      </Panel>
+    );
+  }
+
+  const readout =
+    cursor === undefined
+      ? []
+      : files.flatMap((f, i) => {
+          const v = lines[i] && valueAt(lines[i]!, cursor);
+          return v === undefined ? [] : [{ f, text: `${yUnit.format(v)} ${yUnit.unit}` }];
+        });
+  const lacking = single ? [] : files.filter((_, i) => !lines[i]);
+  const xText =
+    cursor === undefined ? "" : `${formatX(cursor)}${axis === "time" ? "" : ` ${dUnit.unit}`}`;
+
+  return (
+    <Panel
+      title={title}
+      style={style}
+      aside={
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">
+          {readout.map(({ f, text }) => (
+            <span key={f.id} className="inline-flex items-center gap-1 font-medium">
+              <FileDot slot={f.slot} ink={single} className="size-4 text-[0.6rem]" />
+              {text}
+            </span>
+          ))}
+          {!readout.length && <span className="text-muted-foreground">{yUnit.unit}</span>}
+          {lacking.map((f) => (
+            <span key={f.id} className="text-muted-foreground">
+              {t.lacks(fileLetter(f.slot), noun)}
+            </span>
+          ))}
+        </div>
+      }
+    >
+      <Suspense fallback={<div className="h-full" />}>
+        <UplotChart
+          series={series}
+          formatX={formatX}
+          formatY={yUnit.format}
+          invertY={yUnit.invert}
+          laps={laps}
+          onCursor={setCursor}
+          label={`${title}. ${t.chartHint}`}
+          valueText={[xText, ...readout.map((r) => `${fileLetter(r.f.slot)} ${r.text}`)]
+            .filter(Boolean)
+            .join(", ")}
+          themeKey={dark ? "dark" : "light"}
+        />
+      </Suspense>
+    </Panel>
+  );
+}

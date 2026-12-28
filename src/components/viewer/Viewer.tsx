@@ -1,15 +1,20 @@
 import { useRef } from "react";
 import { FileCard } from "@/components/files/FileCard";
 import { SessionPicker } from "@/components/files/SessionPicker";
+import { PanelGrid } from "@/components/panels/PanelGrid";
+import { Segmented } from "@/components/shell/Segmented";
 import { useFileDrop } from "@/hooks/useFileDrop";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
+import { useSettings, type XAxis } from "@/store/settings";
 
-/** The Viewer: File card, then the panel grid (panels arrive in build step 5). */
+/** The Viewer: File card, the Distance | Time toggle, then the panel grid. */
 export function Viewer({ onFiles }: { onFiles: (files: File[]) => void }) {
   const t = useT();
   const card = useRef<HTMLElement>(null);
   const { dragging, handlers } = useFileDrop(onFiles);
+  const xAxis = useSettings((s) => s.xAxis);
+  const setXAxis = useSettings((s) => s.setXAxis);
   return (
     <main
       {...handlers}
@@ -21,9 +26,18 @@ export function Viewer({ onFiles }: { onFiles: (files: File[]) => void }) {
     >
       <FileCard ref={card} />
       <SessionPicker anchor={card} />
-      <section className="flex min-h-40 flex-1 items-center justify-center rounded-md border border-dashed border-border p-4 text-center text-muted-foreground">
-        {t.panelsSoon}
-      </section>
+      <div className="flex justify-end">
+        <Segmented<XAxis>
+          label={t.xAxis}
+          value={xAxis}
+          onChange={setXAxis}
+          options={[
+            { value: "distance", label: t.xDistance },
+            { value: "time", label: t.xTime },
+          ]}
+        />
+      </div>
+      <PanelGrid />
     </main>
   );
 }

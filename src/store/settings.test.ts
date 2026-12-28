@@ -41,6 +41,7 @@ describe("settings store", () => {
       tempUnit: "c",
       lang: "en",
       smoothing: 5,
+      xAxis: "distance",
     });
   });
 });

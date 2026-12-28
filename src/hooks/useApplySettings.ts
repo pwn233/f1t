@@ -3,11 +3,16 @@ import { useSettings } from "@/store/settings";
 import { useMediaQuery } from "./useMediaQuery";
 
 /** Keeps <html class="dark"> and <html lang> in sync with settings and the OS theme. */
-export function useApplySettings(): void {
+/** Whether the dark theme is in effect (setting, or the OS in Auto). */
+export function useIsDark(): boolean {
   const theme = useSettings((s) => s.theme);
-  const lang = useSettings((s) => s.lang);
   const systemDark = useMediaQuery("(prefers-color-scheme: dark)");
-  const dark = theme === "dark" || (theme === "auto" && systemDark);
+  return theme === "dark" || (theme === "auto" && systemDark);
+}
+
+export function useApplySettings(): void {
+  const lang = useSettings((s) => s.lang);
+  const dark = useIsDark();
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);

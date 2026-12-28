@@ -135,7 +135,9 @@ describe("Thai messages", () => {
         if (typeof value !== "function") continue;
         const args = Array.from({ length: value.length }, (_, i) => `«${i}»`);
         const text = (value as (...a: string[]) => string)(...args);
-        for (const a of args) expect(text, `${key}`).toContain(a);
+        // noMetric's second argument is a boolean (one file or several), not text.
+        const textArgs = key === "noMetric" ? args.slice(0, 1) : args;
+        for (const a of textArgs) expect(text, `${key}`).toContain(a);
       }
     }
     expect(messages.en.addSessions(1)).toBe("Add 1 session");

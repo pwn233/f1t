@@ -1,0 +1,151 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import App from "@/App";
+import { messages } from "@/i18n/messages";
+import { useFiles } from "@/store/files";
+import { DEFAULT_SETTINGS, useSettings } from "@/store/settings";
+import { fixtureFile, settle } from "@/test/fixtures";
+import type { UplotChartProps } from "./chart-types";
+
+// happy-dom has no canvas: stand in for the uPlot chunk, keeping its contract.
+vi.mock("@/components/panels/UplotChart", () => ({
+  default: (p: UplotChartProps) => (
+    <div
+      role="slider"
+      tabIndex={0}
+      aria-label={p.label}
+      aria-valuetext={p.valueText}
+      data-series={p.series.length}
+      data-laps={p.laps.join(",")}
+      onKeyDown={(e) => p.onCursor(e.key === "Escape" ? undefined : 1)}
+    />
+  ),
+}));
+
+let width = 1280;
+class FakeResizeObserver {
+  private readonly cb: ResizeObserverCallback;
+  constructor(cb: ResizeObserverCallback) {
+    this.cb = cb;
+  }
+  observe() {
+    this.cb([{ contentRect: { width, height: 150 } } as ResizeObserverEntry], this as never);
+  }
+  unobserve() {}
+  disconnect() {}
+}
+
+const m = messages.en;
+beforeEach(() => {
+  width = 1280;
+  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  useSettings.setState(DEFAULT_SETTINGS);
+});
+
+const open = async (...names: string[]) => {
+  render(<App />);
+  await act(async () => {
+    fireEvent.change(screen.getByTestId("file-input"), {
+      target: { files: names.map((n) => fixtureFile(n)) },
+    });
+    await settle();
+  });
+  await screen.findByRole("region", { name: m.summary });
+};
+const panel = (name: string) => screen.getByRole("region", { name });
+const slider = (title: string) => screen.findByRole("slider", { name: new RegExp(`^${title}\\.`) });
+
+describe("one ride", () => {
+  it("shows Summary stats, every core chart, Zones and a Route map placeholder", async () => {
+    await open("ride.fit");
+    const summary = panel(m.summary);
+    expect(within(summary).getByText(m.statNp)).toBeTruthy();
+    expect(within(summary).getByText("8.45")).toBeTruthy();
+    expect(within(summary).getByText("20:00")).toBeTruthy();
+    for (const title of [
+      m.speed,
+      m.heartRate,
+      m.elevation,
+      m.power,
+      m.cadence,
+      m.temperature2,
+      m.grade,
+    ])
+      expect(await slider(title)).toBeTruthy();
+    expect(within(panel(m.zones)).getByText("15:56")).toBeTruthy();
+    expect(within(panel(m.routeMap)).getByText(m.routeMapSoon)).toBeTruthy();
+    expect(Number((await slider(m.speed)).dataset.laps)).toBeCloseTo(4.37, 2);
+  });
+
+  it("shows the value at the cursor in the chart header", async () => {
+    await open("ride.fit");
+    const s = await slider(m.speed);
+    act(() => void fireEvent.keyDown(s, { key: "ArrowRight" }));
+    expect(s.getAttribute("aria-valuetext")).toMatch(/^1 km, A \d+\.\d km\/h$/);
+    expect(within(panel(m.speed)).getByText(/km\/h$/).textContent).toMatch(/^A\d+\.\d km\/h$/);
+    act(() => void fireEvent.keyDown(s, { key: "Escape" }));
+    expect(s.getAttribute("aria-valuetext")).toBe("");
+  });
+
+  it("aligns by Moving time with the toggle", async () => {
+    await open("ride.fit");
+    fireEvent.click(screen.getByRole("button", { name: m.xTime }));
+    expect(useSettings.getState().xAxis).toBe("time");
+    const s = await slider(m.speed);
+    expect(s.dataset.laps).toBe("600");
+    act(() => void fireEvent.keyDown(s, { key: "ArrowRight" }));
+    expect(s.getAttribute("aria-valuetext")).toMatch(/^0:01, A/);
+  });
+
+  it("lists laps, the device and raw message counts in Details", async () => {
+    await open("ride.fit");
+    const details = panel(m.details);
+    expect(within(details).getByText("4.37")).toBeTruthy(); // lap 1 distance
+    expect(
+      within(details).getByText("f1t fixture · development · serial 12345 · software 1.23"),
+    ).toBeTruthy();
+    expect(within(details).getByText("1200")).toBeTruthy();
+  });
+});
+
+describe("a run", () => {
+  it("uses pace, steps per minute and placeholders for missing metrics", async () => {
+    await open("run.fit");
+    expect(await slider(m.pace)).toBeTruthy();
+    expect(within(panel(m.power)).getByText(m.noMetric("power", false))).toBeTruthy();
+    expect(within(panel(m.temperature2)).getByText(m.noMetric("temperature", false))).toBeTruthy();
+    expect(within(panel(m.summary)).getByText(m.statAvgPace)).toBeTruthy();
+    expect(within(panel(m.summary)).queryByText(m.statNp)).toBeNull(); // normalized_power = 0 is hidden
+    expect(within(panel(m.cadence)).getByText("spm")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: m.zones })).toBeNull();
+  });
+
+  it("marks computed stats with ≈", async () => {
+    await open("run.fit");
+    expect(within(panel(m.summary)).getAllByLabelText(m.computed).length).toBeGreaterThan(0);
+  });
+});
+
+describe("compare", () => {
+  it("shows one Summary column per file and names files lacking a metric", async () => {
+    await open("ride.fit", "indoor.fit");
+    const table = within(panel(m.summary)).getByRole("table");
+    expect(within(table).getAllByRole("columnheader")).toHaveLength(3);
+    expect(within(panel(m.grade)).getByText(m.lacks("B", "grade"))).toBeTruthy();
+    expect((await slider(m.speed)).dataset.series).toBe("2");
+    fireEvent.click(within(panel(m.details)).getByRole("button", { name: "B" }));
+    expect(within(panel(m.details)).getByText("600")).toBeTruthy(); // B's record count
+  });
+
+  it("asks to show a file when every file is hidden", async () => {
+    await open("ride.fit");
+    act(() => useFiles.getState().toggleHidden(useFiles.getState().files[0]!.id));
+    expect(screen.getByText(m.allHidden)).toBeTruthy();
+  });
+
+  it("uses the phone layout on narrow screens", async () => {
+    width = 390;
+    await open("ride.fit");
+    expect(panel(m.routeMap).style.gridRow).toBe("span 3");
+  });
+});

@@ -30,6 +30,7 @@
     "react-grid-layout": "^3.1.0",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.5.0",
+    "uplot": "1.6.32",
     "zustand": "^5.1.1"
   },
   "devDependencies": {
