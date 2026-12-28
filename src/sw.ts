@@ -3,6 +3,7 @@
 // (including the lazy MapLibre chunk and worker), and keeps a bounded runtime cache of the
 // OpenFreeMap basemap so maps degrade gracefully offline (SPEC §5).
 import { CacheableResponsePlugin } from "workbox-cacheable-response";
+import { clientsClaim } from "workbox-core";
 import { ExpirationPlugin } from "workbox-expiration";
 import { cleanupOutdatedCaches, precacheAndRoute } from "workbox-precaching";
 import { registerRoute } from "workbox-routing";
@@ -11,6 +12,11 @@ import { CacheFirst, StaleWhileRevalidate } from "workbox-strategies";
 declare const self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: Array<{ url: string; revision: string | null }>;
 };
+
+// A new version takes over as soon as it has installed, not when every tab has closed; the page
+// reloads into it (src/pwa-update.ts). Without this, v0.2.0 stayed hidden behind v0.1.0.
+void self.skipWaiting();
+clientsClaim();
 
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
