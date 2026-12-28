@@ -24,6 +24,8 @@ vi.mock("@/components/panels/UplotChart", async () => {
           aria-label={p.label}
           aria-valuetext={p.valueText}
           data-series={p.series.length}
+          data-zones={p.zones?.join() ?? ""}
+          data-colors={p.series.map((s) => s.colorVar).join()}
           data-laps={p.laps.join(",")}
           onKeyDown={(e) => p.onCursor(e.key === "Escape" ? undefined : 1)}
         />
@@ -369,6 +371,24 @@ describe("edit mode (SPEC §6)", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: m.reset }));
     expect(useLayout.getState().hidden).toEqual([]);
     act(() => toastManager.close());
+  });
+});
+
+describe("chart colours (SPEC §8)", () => {
+  it("colours one file's heart rate by zone and other charts with the accent", async () => {
+    await open("ride.fit");
+    const hr = await slider(m.heartRate);
+    expect(hr.dataset.zones).toMatch(/^\d+(,\d+)+$/);
+    const speed = await slider(m.speed);
+    expect(speed.dataset.zones).toBe("");
+    expect(speed.dataset.colors).toBe("--chart-accent");
+  });
+
+  it("keeps per-file colours and no zones when comparing", async () => {
+    await open("ride.fit", "ride.fit");
+    const hr = await slider(m.heartRate);
+    expect(hr.dataset.zones).toBe("");
+    expect(hr.dataset.colors).toBe("--file-a,--file-b");
   });
 });
 

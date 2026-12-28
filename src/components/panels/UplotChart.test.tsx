@@ -19,6 +19,7 @@ const { FakePlot } = vi.hoisted(() => {
       lineTo: vi.fn(),
       stroke: vi.fn(),
       fillText: vi.fn(),
+      setLineDash: vi.fn(),
     };
     destroyed = false;
     data: uPlot.AlignedData;
@@ -109,6 +110,14 @@ describe("UplotChart", () => {
     expect(screen.getByRole("slider", { name: "Speed" }).getAttribute("aria-valuetext")).toBe(
       "1 km",
     );
+  });
+
+  it("colours a single series by zone, but not compared series", () => {
+    const one = { series: [{ line, colorVar: "--chart-accent" }], zones: [1.5, 2.5] };
+    render(<UplotChart {...props(one)} />);
+    expect(typeof FakePlot.all[0]!.opts.series[1]!.stroke).toBe("function");
+    render(<UplotChart {...props({ zones: [1.5, 2.5] })} />);
+    expect(typeof FakePlot.all[1]!.opts.series[1]!.stroke).toBe("string");
   });
 
   it("scrubs with ←/→, Home and End, reporting the cursor's x value", () => {

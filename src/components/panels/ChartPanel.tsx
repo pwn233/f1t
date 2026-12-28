@@ -17,6 +17,7 @@ import { displayUnit, distanceUnit, speedMode, type ChartMetric } from "@/panels
 import type { VisibleFile } from "@/panels/visible";
 import { useSettings } from "@/store/settings";
 import { DASHES, FILE_VARS, type ChartSeries } from "./chart-types";
+import { TEMPERATURE_BOUNDS_C } from "@/panels/zones";
 import { Panel, Placeholder } from "./Panel";
 
 // Bundled with the Viewer chunk (itself lazy): a lazy chart would wait out React's ~300 ms
@@ -122,11 +123,21 @@ export function ChartPanel({
     () =>
       files.map((f, i) => ({
         line: lines[i],
-        colorVar: single ? "--foreground" : FILE_VARS[f.slot]!,
+        colorVar: single ? "--chart-accent" : FILE_VARS[f.slot]!,
         dash: single ? undefined : DASHES[f.slot],
       })),
     [files, lines, single],
   );
+  // One file's heart rate, power and temperature are coloured by zone (SPEC §8): the file's own
+  // zone boundaries, or fixed ranges for temperature. Compare keeps per-file colours.
+  const zones = useMemo(() => {
+    if (!single || extra) return undefined;
+    const own = files[0]!.activity.zones;
+    if (metric === "heartRate") return own?.heartRate?.highBoundaries;
+    if (metric === "power") return own?.power?.highBoundaries;
+    if (metric === "temperature") return TEMPERATURE_BOUNDS_C.map(yUnit.convert);
+    return undefined;
+  }, [single, extra, files, metric, yUnit]);
   const formatX = useMemo(
     () => (axis === "time" ? formatDuration : (v: number) => (Math.round(v * 10) / 10).toString()),
     [axis],
@@ -198,6 +209,7 @@ export function ChartPanel({
             formatY={yUnit.format}
             invertY={yUnit.invert}
             laps={laps}
+            zones={zones}
             xMax={xMax}
             onCursor={setCursor}
             label={`${title}. ${t.chartHint}`}

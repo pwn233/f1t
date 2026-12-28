@@ -5,6 +5,7 @@ import { useT } from "@/i18n/useT";
 import { formatDuration } from "@/lib/format";
 import type { VisibleFile } from "@/panels/visible";
 import { cn } from "@/lib/utils";
+import { ZONE_VARS } from "@/panels/zones";
 import { Panel } from "./Panel";
 
 const BARS = ["bg-file-a", "bg-file-b", "bg-file-c", "bg-file-d"];
@@ -40,8 +41,12 @@ function Bars({
           </span>
           <span className="h-3 rounded-sm bg-muted">
             <span
-              className={cn("block h-full rounded-sm", ink ? "bg-foreground" : BARS[slot])}
-              style={{ width: `${(s / total) * 100}%` }}
+              className={cn("block h-full rounded-sm", !ink && BARS[slot])}
+              // One file: each zone in its colour on the green → red scale (SPEC §8).
+              style={{
+                width: `${(s / total) * 100}%`,
+                ...(ink && { background: `var(${ZONE_VARS[Math.min(i, ZONE_VARS.length - 1)]})` }),
+              }}
             />
           </span>
           <span className="text-right">{formatDuration(s)}</span>

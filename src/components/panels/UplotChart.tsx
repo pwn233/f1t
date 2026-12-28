@@ -5,6 +5,7 @@ import "uplot/dist/uPlot.min.css";
 import { useCursor } from "@/panels/cursor";
 import { markChartDrawn } from "@/panels/charts-drawn";
 import { downsample, joinLines } from "@/panels/prepare";
+import { zoneStops, ZONE_VARS } from "@/panels/zones";
 import { SYNC_KEY, type UplotChartProps } from "./chart-types";
 
 type SetCursor = (opts: { left: number; top: number }, fire?: boolean, pub?: boolean) => void;
@@ -14,7 +15,8 @@ const css = (name: string) =>
 const FONT = '11px "IBM Plex Mono", "IBM Plex Sans Thai", monospace';
 
 export default function UplotChart(props: UplotChartProps) {
-  const { series, formatX, formatY, invertY, laps, label, valueText, themeKey } = props;
+  const { series, formatX, formatY, invertY, laps, label, valueText, themeKey, zones } = props;
+  const zoneKey = zones?.join() ?? "";
   const host = useRef<HTMLDivElement>(null);
   const plot = useRef<uPlot | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -53,6 +55,17 @@ export default function UplotChart(props: UplotChartProps) {
     const muted = css("--muted-foreground");
     const border = css("--border");
     const ink = css("--foreground");
+    // One series with zones: its line takes the colour of the zone its value is in (SPEC §8).
+    const bounds = series.length === 1 && zoneKey ? zoneKey.split(",").map(Number) : [];
+    const zoneColors = ZONE_VARS.map(css);
+    const zoneStroke = (u: uPlot) => {
+      const { min, max } = u.scales.y;
+      if (min === undefined || max === undefined || max <= min) return zoneColors[0]!;
+      const y0 = u.valToPos(min, "y", true);
+      const g = u.ctx.createLinearGradient(0, y0, 0, u.valToPos(max, "y", true));
+      for (const s of zoneStops(bounds, min, max)) g.addColorStop(s.offset, zoneColors[s.zone]!);
+      return g;
+    };
     const axis: uPlot.Axis = {
       stroke: muted,
       font: FONT,
@@ -63,7 +76,7 @@ export default function UplotChart(props: UplotChartProps) {
     const opts: uPlot.Options = {
       width: size.width,
       height: size.height,
-      padding: [6, 6, 0, 0],
+      padding: [16, 6, 0, 0], // a strip above the plot for lap labels
       legend: { show: false },
       cursor: {
         sync: { key: SYNC_KEY },
@@ -86,8 +99,8 @@ export default function UplotChart(props: UplotChartProps) {
       series: [
         {},
         ...series.map((s) => ({
-          stroke: css(s.colorVar),
-          width: 1.5,
+          stroke: bounds.length ? zoneStroke : css(s.colorVar),
+          width: series.length === 1 ? 2 : 1.5,
           dash: s.dash,
           points: { show: false },
           spanGaps: false,
@@ -112,23 +125,25 @@ export default function UplotChart(props: UplotChartProps) {
           (u) => {
             const xs = latest.current.laps;
             if (!xs.length) return;
+            // Lap lines: thin, dotted and faded so they never compete with the data; labels sit in
+            // the strip above the plot, not on the line.
             const ctx = u.ctx;
+            const dpr = devicePixelRatio;
             ctx.save();
             ctx.strokeStyle = muted;
             ctx.fillStyle = muted;
-            ctx.lineWidth = 1;
-            ctx.font = FONT.replace("11px", `${Math.round(10 * devicePixelRatio)}px`);
+            ctx.lineWidth = dpr;
+            ctx.setLineDash([2 * dpr, 3 * dpr]);
+            ctx.font = FONT.replace("11px", `${Math.round(10 * dpr)}px`);
             xs.forEach((x, i) => {
               const px = Math.round(u.valToPos(x, "x", true)) + 0.5;
+              ctx.globalAlpha = 0.55;
               ctx.beginPath();
               ctx.moveTo(px, u.bbox.top);
               ctx.lineTo(px, u.bbox.top + u.bbox.height);
               ctx.stroke();
-              ctx.fillText(
-                `L${i + 2}`,
-                px + 3 * devicePixelRatio,
-                u.bbox.top + 10 * devicePixelRatio,
-              );
+              ctx.globalAlpha = 1;
+              ctx.fillText(`L${i + 2}`, px - 6 * dpr, u.bbox.top - 4 * dpr);
             });
             ctx.restore();
           },
@@ -165,7 +180,7 @@ export default function UplotChart(props: UplotChartProps) {
       plot.current = null;
     };
     // Rebuilt when the series set, formats or theme change; data and size update in place.
-  }, [ready, seriesCount, colorKey, themeKey, formatX, formatY, invertY]);
+  }, [ready, seriesCount, colorKey, themeKey, formatX, formatY, invertY, zoneKey]);
 
   useEffect(() => plot.current?.redraw(), [laps]);
 

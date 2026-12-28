@@ -142,8 +142,11 @@ Warm off-white, hairline borders, flat (no shadows), compact.
 | file B (sky blue)      | `#1D96DB`                 | `#56B4E9`                 |
 | file C (green)         | `#009E73`                 | `#009E73`                 |
 | file D (vermillion)    | `#D55E00`                 | `#D55E00`                 |
+| chart accent (v0.2)    | `#2563C9`                 | `#6EA8FF`                 |
+| zones Z1–Z5 (v0.2)     | `#2E8540` `#5F8A12` `#A37800` `#C8620E` `#C62F22` | `#4CC26B` `#A9D63F` `#F2C230` `#FF9A3D` `#FF6B5A` |
 
 - **Non-colour cues per file:** letter A–D and dash pattern (solid, dashed, dotted, dash-dot) on charts and map.
+- **Chart colours (v0.2):** with one file, heart rate, power and temperature lines take the colour of the zone their value is in, green → yellow → orange → red (the file's own HR and power zones; temperature ≤ 15, 22, 28, 34 °C, then hotter); other charts use the chart accent. Compare keeps per-file colours and dashes, no zones. Zones panel bars use the same scale for one file. Lap lines are thin, dotted and faded, labelled in a strip above the plot. Every zone colour and the accent are ≥ 3.7:1 on the background. Source: [Prototype: light-theme chart legibility](https://github.com/pwn233/f1t/issues/29).
 - **Shape and density:** radius 6 px cards / 4 px controls; panel padding 10 px; grid gap 8 px; 40 px min control height; 44 px for the grip and primary touch targets.
 - **Type:** IBM Plex Mono (400 body, 500 labels and values, 700 wordmark); IBM Plex Sans Thai for Thai via `unicode-range`. Stat values 16 px/500, tabular numerals; panel titles 12 px/500; units muted.
 - **Components:** Placeholder = dashed hairline box, muted centred text. Row ⚠ = warning text on warning fill. Toast = inverted (ink background), radius 6 px.
