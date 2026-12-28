@@ -17,6 +17,7 @@ export function HiddenPanelsTile() {
       label={t.hiddenCount(hiddenList.length)}
       text={t.hiddenCount(hiddenList.length)}
       className="h-14 w-full border-dashed text-muted-foreground"
+      fullWidth
       items={hiddenList.map((k) => ({ label: t.showPanel(title(k)), onSelect: () => show(k) }))}
     />
   );

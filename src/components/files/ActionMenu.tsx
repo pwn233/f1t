@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import { Menu } from "@base-ui/react/menu";
 import { Button } from "@/components/ui/button";
 import { Modal, ModalContent, ModalHeader, ModalTitle } from "@/components/ui/modal";
@@ -21,10 +22,20 @@ interface ActionMenuProps {
   disabled?: boolean;
   /** Extra classes for the trigger button. */
   className?: string;
+  /** Desktop: the dropdown spans the trigger's full width (a wide trigger such as a tile). */
+  fullWidth?: boolean;
 }
 
 /** A dropdown on desktop and a bottom drawer on touch (SPEC §2 drawer rule). */
-export function ActionMenu({ label, items, icon, text, disabled, className }: ActionMenuProps) {
+export function ActionMenu({
+  label,
+  items,
+  icon,
+  text,
+  disabled,
+  className,
+  fullWidth,
+}: ActionMenuProps) {
   const touch = useIsTouchLayout();
   const [open, setOpen] = useState(false);
   const triggerProps = text
@@ -70,8 +81,17 @@ export function ActionMenu({ label, items, icon, text, disabled, className }: Ac
     <Menu.Root>
       <Menu.Trigger render={trigger}>{text ?? icon}</Menu.Trigger>
       <Menu.Portal>
-        <Menu.Positioner className="z-50 outline-none" sideOffset={4} align="end">
-          <Menu.Popup className="min-w-44 rounded-md border border-border bg-popover py-1 text-popover-foreground outline-none">
+        <Menu.Positioner
+          className="z-50 outline-none"
+          sideOffset={4}
+          align={fullWidth ? "center" : "end"}
+        >
+          <Menu.Popup
+            className={cn(
+              "rounded-md border border-border bg-popover py-1 text-popover-foreground outline-none",
+              fullWidth ? "w-(--anchor-width)" : "min-w-44",
+            )}
+          >
             {items.map((item) => (
               <Menu.Item
                 key={item.label}
