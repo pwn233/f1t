@@ -73,7 +73,7 @@ Describes a compared file whose data runs past the Baseline's length; the excess
 _Avoid_: Truncated, trimmed
 
 **Settings sheet**:
-The panel of app preferences that opens over the Viewer: a side sheet on desktop, a bottom drawer on touch.
+The panel of app preferences that opens over the Viewer: a centred dialog on desktop, a bottom drawer on phones and tablets.
 _Avoid_: Settings page, preferences screen
 
 **Panel**:

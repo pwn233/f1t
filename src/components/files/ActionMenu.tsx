@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Menu } from "@base-ui/react/menu";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Modal, ModalContent, ModalHeader, ModalTitle } from "@/components/ui/modal";
 import { useIsTouchLayout } from "@/hooks/useMediaQuery";
 
 export interface ActionItem {
@@ -36,14 +36,11 @@ export function ActionMenu({ label, items, icon, text, disabled }: ActionMenuPro
         <Button {...triggerProps} onClick={() => setOpen(true)}>
           {text ?? icon}
         </Button>
-        <Sheet open={open} onOpenChange={setOpen}>
-          <SheetContent
-            side="bottom"
-            className="rounded-t-xl pb-[max(1rem,env(safe-area-inset-bottom))]"
-          >
-            <SheetHeader>
-              <SheetTitle className="truncate pr-10">{label}</SheetTitle>
-            </SheetHeader>
+        <Modal open={open} onOpenChange={setOpen}>
+          <ModalContent>
+            <ModalHeader>
+              <ModalTitle className="truncate pr-10">{label}</ModalTitle>
+            </ModalHeader>
             <div className="flex flex-col px-2">
               {items.map((item) => (
                 <Button
@@ -61,8 +58,8 @@ export function ActionMenu({ label, items, icon, text, disabled }: ActionMenuPro
                 </Button>
               ))}
             </div>
-          </SheetContent>
-        </Sheet>
+          </ModalContent>
+        </Modal>
       </>
     );
   }

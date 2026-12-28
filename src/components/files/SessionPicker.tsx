@@ -2,12 +2,12 @@ import { useState, type ReactNode, type RefObject } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { Button } from "@/components/ui/button";
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+  Modal,
+  ModalContent,
+  ModalDescription,
+  ModalHeader,
+  ModalTitle,
+} from "@/components/ui/modal";
 import type { Activity } from "@/fit/model";
 import { shortDistance } from "@/files/label";
 import { useIsTouchLayout } from "@/hooks/useMediaQuery";
@@ -59,20 +59,17 @@ function Picker({
 
   if (touch) {
     return (
-      <Sheet open onOpenChange={close}>
-        <SheetContent
-          side="bottom"
-          className="max-h-[85dvh] rounded-t-xl pb-[max(1rem,env(safe-area-inset-bottom))]"
-        >
-          <SheetHeader>
-            <SheetTitle>{t.pickSessions}</SheetTitle>
-            <SheetDescription>
+      <Modal open onOpenChange={close}>
+        <ModalContent>
+          <ModalHeader>
+            <ModalTitle>{t.pickSessions}</ModalTitle>
+            <ModalDescription>
               {pick.name} · {t.pickSessionsHint(pick.max)}
-            </SheetDescription>
-          </SheetHeader>
-          <div className="overflow-y-auto px-4">{body}</div>
-        </SheetContent>
-      </Sheet>
+            </ModalDescription>
+          </ModalHeader>
+          <div className="min-h-0 overflow-y-auto px-4">{body}</div>
+        </ModalContent>
+      </Modal>
     );
   }
 

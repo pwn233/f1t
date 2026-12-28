@@ -12,12 +12,12 @@ import { FileDot } from "@/components/files/FileDot";
 import { Panel, Placeholder } from "@/components/panels/Panel";
 import { chartTitle } from "@/components/panels/ChartPanel";
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+  Modal,
+  ModalContent,
+  ModalDescription,
+  ModalHeader,
+  ModalTitle,
+} from "@/components/ui/modal";
 import { useIsDark } from "@/hooks/useApplySettings";
 import { useIsTouchLayout } from "@/hooks/useMediaQuery";
 import { useT } from "@/i18n/useT";
@@ -133,19 +133,23 @@ export function RouteMapPanel({ files, baseline, style }: RouteMapPanelProps) {
           />
         )}
       </div>
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent
-          side="bottom"
-          className="h-dvh max-h-dvh gap-2 pb-[env(safe-area-inset-bottom)] sm:max-w-none"
+      <Modal open={open} onOpenChange={setOpen}>
+        <ModalContent
+          className="gap-2"
+          dialogClassName="h-[88dvh] w-[92vw] pb-3"
+          drawerClassName="h-dvh max-h-dvh rounded-none"
         >
-          <SheetHeader className="pb-0">
-            <SheetTitle>{t.routeMap}</SheetTitle>
-            <SheetDescription className="sr-only">{t.scrub}</SheetDescription>
-          </SheetHeader>
-          <div className="min-h-0 flex-1 px-2">{open && map(true)}</div>
+          <ModalHeader className="pb-0">
+            <ModalTitle>{t.routeMap}</ModalTitle>
+            <ModalDescription className="sr-only">{t.scrub}</ModalDescription>
+          </ModalHeader>
+          {/* Panning the map or scrubbing must not swipe the drawer closed. */}
+          <div data-base-ui-swipe-ignore className="min-h-0 flex-1 px-2">
+            {open && map(true)}
+          </div>
           <ScrubStrip files={files} baseline={baseline} axis={axis} />
-        </SheetContent>
-      </Sheet>
+        </ModalContent>
+      </Modal>
     </Panel>
   );
 }
@@ -187,7 +191,10 @@ function ScrubStrip({
   const single = files.length === 1;
 
   return (
-    <div className="flex flex-col gap-2 border-t border-border px-4 pt-2 pb-3">
+    <div
+      data-base-ui-swipe-ignore
+      className="flex flex-col gap-2 border-t border-border px-4 pt-2 pb-3"
+    >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">
         <label className="flex items-center gap-1.5">
           <span className="text-muted-foreground">{t.stripMetric}</span>

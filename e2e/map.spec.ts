@@ -72,7 +72,7 @@ test("touch: a static preview that opens the full-screen map drawer", async ({ p
   await expect(mapPanel(page).getByRole("button", { name: "Zoom in" })).toHaveCount(0);
   await mapPanel(page).getByRole("button", { name: "Open the route map" }).click();
   const drawer = page.getByRole("dialog");
-  await expect(drawer).toHaveAttribute("data-side", "bottom");
+  await expect(drawer).toHaveAttribute("data-form", "drawer");
   await expect(drawer.getByRole("button", { name: "Zoom in" })).toBeVisible();
   expect(await axe(page)).toEqual([]);
 });

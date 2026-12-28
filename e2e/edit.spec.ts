@@ -99,7 +99,7 @@ test("touch: the ⋯ menu moves and hides panels from a bottom drawer; bottom do
 
   await panel(page, "Power").getByRole("button", { name: "Actions for Power" }).click();
   const drawer = page.getByRole("dialog");
-  await expect(drawer).toHaveAttribute("data-side", "bottom");
+  await expect(drawer).toHaveAttribute("data-form", "drawer");
   await drawer.getByRole("button", { name: "Hide" }).click();
   await expect(panel(page, "Power")).toHaveCount(0);
   await dock.getByRole("button", { name: "Hidden (1)" }).click();

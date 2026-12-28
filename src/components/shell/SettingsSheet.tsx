@@ -1,14 +1,13 @@
 import type { ReactNode } from "react";
 import { ExternalLinkIcon } from "lucide-react";
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+  Modal,
+  ModalContent,
+  ModalDescription,
+  ModalHeader,
+  ModalTitle,
+} from "@/components/ui/modal";
 import { APP_VERSION, BUILD_SHA, REPO_URL } from "@/build-info";
-import { useIsTouchLayout } from "@/hooks/useMediaQuery";
 import { useT } from "@/i18n/useT";
 import { useSettings, type Smoothing } from "@/store/settings";
 import { Button } from "@/components/ui/button";
@@ -40,27 +39,19 @@ interface SettingsSheetProps {
   onOpenChange: (open: boolean) => void;
 }
 
-/** Settings as a side sheet on desktop and a bottom drawer on touch (SPEC §2). */
+/** Settings: a dialog on desktop, a bottom drawer on phones and tablets (SPEC §2). */
 export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
   const t = useT();
-  const touch = useIsTouchLayout();
   const s = useSettings();
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side={touch ? "bottom" : "right"}
-        className={
-          touch
-            ? "max-h-[85dvh] rounded-t-xl pb-[env(safe-area-inset-bottom)]"
-            : "w-[400px] sm:max-w-[400px]"
-        }
-      >
-        <SheetHeader>
-          <SheetTitle>{t.settings}</SheetTitle>
-          <SheetDescription className="sr-only">{t.settings}</SheetDescription>
-        </SheetHeader>
-        <div className="flex flex-col gap-5 overflow-y-auto px-4 pb-6">
+    <Modal open={open} onOpenChange={onOpenChange}>
+      <ModalContent>
+        <ModalHeader>
+          <ModalTitle>{t.settings}</ModalTitle>
+          <ModalDescription className="sr-only">{t.settings}</ModalDescription>
+        </ModalHeader>
+        <div className="flex min-h-0 flex-col gap-5 overflow-y-auto px-4 pb-6">
           <Group title={t.appearance}>
             <Row label={t.theme}>
               <Segmented
@@ -154,7 +145,7 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
             </Row>
           </Group>
         </div>
-      </SheetContent>
-    </Sheet>
+      </ModalContent>
+    </Modal>
   );
 }

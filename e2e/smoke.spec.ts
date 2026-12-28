@@ -39,8 +39,8 @@ test("settings: theme, language, persistence across reload", async ({ page }, in
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await expect(dialog).toHaveAttribute(
-    "data-side",
-    info.project.name === "phone" ? "bottom" : "right",
+    "data-form",
+    info.project.name === "phone" ? "drawer" : "dialog",
   );
   expect(await axe(page)).toEqual([]);
   await dialog.getByRole("button", { name: "Dark" }).click();
