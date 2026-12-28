@@ -1,5 +1,5 @@
 // Panel Layouts (SPEC §6): one saved Layout per breakpoint, hidden panels, added extra field
-// charts, and Edit mode. Persisted to localStorage under an f1t: key (SPEC §10).
+// charts. Editing is always on (SPEC §6). Persisted to localStorage under an f1t: key (SPEC §10).
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { isExtra, type Breakpoint, type Item, type PanelKey } from "@/panels/layout";
@@ -8,15 +8,13 @@ export const LAYOUT_KEY = "f1t:layout";
 
 export interface LayoutSnapshot {
   layouts: Partial<Record<Breakpoint, Item[]>>;
-  /** Panels hidden in edit mode (shown again from the Hidden list). */
+  /** Panels hidden from their ⋯ menu (shown again from the Hidden panels tile). */
   hidden: PanelKey[];
-  /** Extra field charts the user added from the Hidden list. */
+  /** Extra field charts the user added from the Hidden panels tile. */
   extras: PanelKey[];
 }
 
 interface LayoutState extends LayoutSnapshot {
-  editing: boolean;
-  setEditing(editing: boolean): void;
   save(bp: Breakpoint, items: readonly Item[]): void;
   hide(key: PanelKey): void;
   show(key: PanelKey): void;
@@ -31,8 +29,6 @@ export const useLayout = create<LayoutState>()(
   persist(
     (set, get) => ({
       ...EMPTY,
-      editing: false,
-      setEditing: (editing) => set({ editing }),
       save: (bp, items) =>
         set((s) => ({
           layouts: {

@@ -149,7 +149,7 @@
 }
 
 /* Panel editing (SPEC §6). react-grid-layout hides resize handles until :hover, which hides
-   them on touch: the grip is always visible in Edit mode, dark on hover and while resizing. */
+   them on touch: the grip is always visible, dark on hover and while resizing. */
 .react-grid-item > .react-resizable-handle.grip {
   opacity: 1;
   width: 44px;
@@ -181,10 +181,6 @@
 .react-grid-item.react-draggable-dragging,
 .react-grid-item.resizing {
   z-index: 3;
-}
-/* Outside Edit mode there is nothing to resize: hide the handles react-grid-layout still renders. */
-.react-grid-layout:not(.editing) .react-resizable-handle {
-  display: none;
 }
 
 /* Loading skeletons (PanelSkeletons): a highlight sweeping across muted blocks. */

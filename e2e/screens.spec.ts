@@ -1,4 +1,4 @@
-// Screenshot baselines (SPEC §11): Landing, Viewer with 1 file, 2 compared, edit mode and the
+// Screenshot baselines (SPEC §11): Landing, Viewer with 1 file, 2 compared, the hidden-panels button and the
 // Settings sheet, in light and dark, on phone and desktop: 20 images. Baselines are per OS and
 // come from Linux CI. The map is track-only (OpenFreeMap is blocked), fonts are self-hosted and
 // the clock is fixed.
@@ -19,7 +19,10 @@ async function ready(page: Page, withMap = false) {
     () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
   );
   await page.waitForFunction(() =>
-    document.getAnimations().every((a) => a.playState !== "running"),
+    document
+      .getAnimations()
+      // Endless ones (loading shimmer) never finish: only wait for transitions that end.
+      .every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
   );
 }
 
@@ -55,11 +58,16 @@ for (const theme of THEMES) {
     await shot(page, `viewer-2-${theme}`);
   });
 
-  test(`edit mode (${theme})`, async ({ page }) => {
+  test(`hidden panels button (${theme})`, async ({ page }) => {
     await open(page, theme, "ride.fit");
-    await page.getByRole("button", { name: "Edit" }).click();
+    await page.getByRole("button", { name: "Actions for Grade" }).click();
+    await page
+      .getByRole("menuitem", { name: "Hide" })
+      .or(page.getByRole("button", { name: "Hide" }))
+      .click();
+    await expect(page.getByRole("button", { name: "Hidden panels (1)" })).toBeVisible();
     await ready(page, true);
-    await shot(page, `edit-${theme}`);
+    await shot(page, `hidden-${theme}`);
   });
 
   test(`settings sheet (${theme})`, async ({ page }) => {

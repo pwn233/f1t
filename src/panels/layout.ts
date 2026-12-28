@@ -188,14 +188,40 @@ export function resolveLayout(
   return [...kept, ...added];
 }
 
-/** Move a panel one place earlier or later in reading order, keeping sizes (⋯ menu, WCAG 2.5.7). */
+const overlaps = (a: Item, b: Item) =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/** Settle panels in reading order: push each below anything it overlaps, then up into any gap. */
+function settle(items: readonly Item[]): Item[] {
+  const placed: Item[] = [];
+  for (const it of readingOrder(items)) {
+    const next = { ...it };
+    while (placed.some((p) => overlaps(p, next))) next.y++;
+    while (next.y > 0 && !placed.some((p) => overlaps(p, { ...next, y: next.y - 1 }))) next.y--;
+    placed.push(next);
+  }
+  return placed;
+}
+
+/**
+ * Swap two panels (SPEC §6): they exchange places and each keeps its size; anything a larger
+ * panel now covers moves down and gaps close upward, so every other panel keeps its column.
+ */
+export function swapPanels(items: readonly Item[], a: PanelKey, b: PanelKey, cols: number): Item[] {
+  const pa = items.find((it) => it.i === a);
+  const pb = items.find((it) => it.i === b);
+  if (!pa || !pb || a === b) return [...items];
+  const place = (it: Item, to: Item) => ({ ...it, x: Math.min(to.x, cols - it.w), y: to.y });
+  return settle(items.map((it) => (it === pa ? place(pa, pb) : it === pb ? place(pb, pa) : it)));
+}
+
+/** Swap a panel with the one before or after it in reading order (⋯ menu, WCAG 2.5.7). */
 export function movePanel(items: readonly Item[], id: PanelKey, dir: -1 | 1, cols: number): Item[] {
   const order = readingOrder(items);
-  const at = order.findIndex((it) => it.i === id);
-  const to = at + dir;
-  if (at < 0 || to < 0 || to >= order.length) return [...items];
-  [order[at], order[to]] = [order[to]!, order[at]!];
-  return pack(order, cols);
+  const neighbour = order[order.findIndex((it) => it.i === id) + dir];
+  return neighbour && order.some((it) => it.i === id)
+    ? swapPanels(items, id, neighbour.i, cols)
+    : [...items];
 }
 
 /** Resize a panel in place (⋯ menu S / M / L). */

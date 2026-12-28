@@ -279,9 +279,8 @@ describe("route map panel", () => {
   });
 });
 
-describe("edit mode (SPEC §6)", () => {
-  beforeEach(() => useLayout.setState({ layouts: {}, hidden: [], extras: [], editing: false }));
-  const edit = () => fireEvent.click(screen.getByRole("button", { name: m.edit }));
+describe("panel editing, always on (SPEC §6)", () => {
+  beforeEach(() => useLayout.setState({ layouts: {}, hidden: [], extras: [] }));
   const menuOf = async (title: string, item: string) => {
     fireEvent.click(screen.getByRole("button", { name: m.panelActions(title) }));
     fireEvent.click(await screen.findByRole("menuitem", { name: item }));
@@ -291,60 +290,39 @@ describe("edit mode (SPEC §6)", () => {
       .sort((a, b) => a.y - b.y || a.x - b.x)
       .map((it) => it.i);
 
-  it("shows handles, sizes and ⋯ menus with a toolbar; Done and Esc leave", async () => {
+  it("has no Edit mode: handles and ⋯ menus are always there, sizes only while resizing", async () => {
     await open("ride.fit");
-    edit();
-    expect(screen.getByText(m.editHint)).toBeTruthy();
-    expect(within(panel(m.summary)).getByText("2×3")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: m.edit })).toBeNull();
+    expect(screen.queryByRole("toolbar")).toBeNull();
     expect(screen.getByRole("button", { name: m.panelActions(m.speed) })).toBeTruthy();
-    expect(screen.getByRole("button", { name: m.hiddenCount(0) }).hasAttribute("disabled")).toBe(
-      true,
-    );
-    fireEvent.click(screen.getByRole("button", { name: m.done }));
-    expect(screen.queryByText(m.editHint)).toBeNull();
-    edit();
-    act(() => void fireEvent.keyDown(window, { key: "Escape" }));
-    expect(useLayout.getState().editing).toBe(false);
+    expect(within(panel(m.summary)).getByTitle(m.dragToMove)).toBeTruthy();
+    expect(within(panel(m.summary)).queryByText("2×3")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Hidden panels/ })).toBeNull(); // nothing hidden
   });
 
-  it("moves and resizes from the ⋯ menu, saving the Layout for this width", async () => {
+  it("swaps with the neighbour and resizes from the ⋯ menu, saving the Layout for this width", async () => {
     await open("ride.fit");
-    edit();
     await menuOf(m.speed, m.moveEarlier);
-    expect(savedOrder().slice(0, 3)).toEqual(["summary", "speed", "map"]);
+    expect(savedOrder().slice(0, 2)).toEqual(["summary", "speed"]); // Speed took the map's place
     await menuOf(m.speed, m.sizeL);
     expect(useLayout.getState().layouts.lg!.find((it) => it.i === "speed")).toMatchObject({
       w: 4,
       h: 4,
     });
-    expect(within(panel(m.speed)).getByText("4×4")).toBeTruthy();
   });
 
-  it("hides a panel into the Hidden list and shows it again", async () => {
+  it("hides a panel; the Hidden panels tile shows it again and then goes away", async () => {
     await open("ride.fit");
-    edit();
     await menuOf(m.power, m.hidePanel);
     expect(screen.queryByRole("region", { name: m.power })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: m.hiddenCount(1) }));
     fireEvent.click(await screen.findByRole("menuitem", { name: m.showPanel(m.power) }));
     expect(await screen.findByRole("region", { name: m.power })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Hidden panels/ })).toBeNull();
   });
 
-  it("resets every width with Undo", async () => {
-    await open("ride.fit");
-    edit();
-    await menuOf(m.grade, m.hidePanel);
-    fireEvent.click(screen.getByRole("button", { name: m.reset }));
-    expect(await screen.findByRole("region", { name: m.grade })).toBeTruthy();
-    expect(screen.getByText(m.layoutReset)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: m.undo }));
-    expect(useLayout.getState().hidden).toEqual(["grade"]);
-    act(() => toastManager.close());
-  });
-
-  it("adds extra field charts from the Hidden list", async () => {
+  it("adds extra field charts from the Hidden panels tile", async () => {
     await open("developer-fields.fit");
-    edit();
     fireEvent.click(screen.getByRole("button", { name: m.hiddenCount(1) }));
     fireEvent.click(await screen.findByRole("menuitem", { name: m.showPanel("Core Temp") }));
     expect(await slider("Core Temp")).toBeTruthy();
@@ -352,15 +330,11 @@ describe("edit mode (SPEC §6)", () => {
     expect(useLayout.getState().extras).toEqual([]);
   });
 
-  it("uses a bottom dock on touch", async () => {
+  it("on touch, Lifts by long-press instead of a handle; ⋯ stays", async () => {
     setMedia("(pointer: coarse)", true);
     await open("ride.fit");
-    edit();
-    const dock = screen.getByRole("toolbar", { name: m.edit });
-    for (const name of [m.reset, m.hiddenCount(0), m.done])
-      expect(within(dock).getByRole("button", { name })).toBeTruthy();
-    fireEvent.click(within(dock).getByRole("button", { name: m.done }));
-    expect(useLayout.getState().editing).toBe(false);
+    expect(within(panel(m.summary)).queryByTitle(m.dragToMove)).toBeNull();
+    expect(screen.getByRole("button", { name: m.panelActions(m.summary) })).toBeTruthy();
   });
 
   it("offers Reset panel layout in Settings", async () => {
@@ -370,6 +344,9 @@ describe("edit mode (SPEC §6)", () => {
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: m.reset }));
     expect(useLayout.getState().hidden).toEqual([]);
+    expect(screen.getByText(m.layoutReset)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: m.undo }));
+    expect(useLayout.getState().hidden).toEqual(["grade"]);
     act(() => toastManager.close());
   });
 });

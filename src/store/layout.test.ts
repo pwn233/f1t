@@ -5,7 +5,7 @@ import { LAYOUT_KEY, useLayout } from "./layout";
 import { resetLayout } from "./resetLayout";
 
 const item = { i: "speed", id: "speed", x: 0, y: 0, w: 2, h: 2 } as const;
-beforeEach(() => useLayout.setState({ layouts: {}, hidden: [], extras: [], editing: false }));
+beforeEach(() => useLayout.setState({ layouts: {}, hidden: [], extras: [] }));
 
 describe("layout store (SPEC §6)", () => {
   it("saves one Layout per breakpoint and persists it under an f1t: key", () => {

@@ -14,7 +14,10 @@ const axe = async (page: Page) => {
     () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
   );
   await page.waitForFunction(() =>
-    document.getAnimations().every((a) => a.playState !== "running"),
+    document
+      .getAnimations()
+      // Endless ones (loading shimmer) never finish: only wait for transitions that end.
+      .every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
   );
   return (await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.help}`);
 };
