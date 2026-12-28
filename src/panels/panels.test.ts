@@ -2,7 +2,25 @@ import { describe, expect, it } from "vitest";
 import { decodeFit } from "@/fit/decode";
 import type { Activity } from "@/fit/model";
 import { loadFixture } from "@/test/fixtures";
-import { columnsFor, defaultLayout, rowHeightFor } from "./layout";
+import {
+  breakpointFor,
+  clampSize,
+  columnsFor,
+  defaultLayout,
+  extraField,
+  extraKey,
+  isExtra,
+  limits,
+  movePanel,
+  orderKeys,
+  pack,
+  preset,
+  readingOrder,
+  resizePanel,
+  resolveLayout,
+  rowHeightFor,
+  type PanelKey,
+} from "./layout";
 import {
   buildLine,
   cropLine,
@@ -206,5 +224,83 @@ describe("compare: Baseline length and cropping (SPEC §3)", () => {
     expect(Array.from(cropLine(line, 1.5).x)).toEqual([0, 1]);
     expect(cropLine(line, 5)).toBe(line);
     expect(overhang([10, 10.04, 12, 8], 10)).toEqual([0, 0, 2, 0]);
+  });
+});
+
+describe("layout editing helpers (SPEC §6)", () => {
+  it("packs like a dense grid, so reading order follows the default order", () => {
+    const items = pack(defaultLayout(1280, ["summary", "map", "speed", "heartRate", "zones"]), 4);
+    expect(items.map((it) => [it.i, it.x, it.y])).toEqual([
+      ["summary", 0, 0],
+      ["map", 2, 0],
+      ["speed", 0, 3],
+      ["heartRate", 0, 5],
+      ["zones", 2, 5],
+    ]);
+    expect(readingOrder(items).map((it) => it.i)).toEqual([
+      "summary",
+      "map",
+      "speed",
+      "heartRate",
+      "zones",
+    ]);
+  });
+
+  it("puts extra field charts just above Details", () => {
+    expect(orderKeys(["details", "extra:Core Temp", "summary"])).toEqual([
+      "summary",
+      "extra:Core Temp",
+      "details",
+    ]);
+    expect(defaultLayout(1280, ["extra:Core Temp"])).toEqual([
+      { id: "extra:Core Temp", w: 2, h: 2 },
+    ]);
+    expect([
+      isExtra("extra:x"),
+      isExtra("speed"),
+      extraField("extra:Core Temp"),
+      extraKey("x"),
+    ]).toEqual([true, false, "Core Temp", "extra:x"]);
+  });
+
+  it("clamps sizes and S/M/L presets to each panel's limits", () => {
+    expect(limits("map", 4)).toEqual({ minW: 2, minH: 3, maxW: 4, maxH: 12 });
+    expect(limits("details", 2).minH).toBe(2);
+    expect(limits("speed", 6).maxH).toBe(8);
+    expect(clampSize("speed", 4, 9, 20)).toEqual({ w: 4, h: 8 });
+    expect(preset("S", "speed", 4)).toEqual({ w: 1, h: 2 });
+    expect(preset("S", "map", 4)).toEqual({ w: 2, h: 3 });
+    expect(preset("M", "speed", 4)).toEqual({ w: 2, h: 3 });
+    expect(preset("L", "speed", 6)).toEqual({ w: 4, h: 4 });
+    expect(preset("L", "speed", 2)).toEqual({ w: 2, h: 4 });
+    expect(breakpointFor(390)).toBe("sm");
+  });
+
+  it("resolves a saved layout: keeps present panels, clamps, appends new ones below", () => {
+    const saved = [
+      { i: "speed", id: "speed", x: 3, y: 0, w: 3, h: 20 },
+      { i: "gone", id: "gone", x: 0, y: 0, w: 1, h: 1 },
+    ] as unknown as Parameters<typeof resolveLayout>[0];
+    const items = resolveLayout(saved, ["speed", "summary"], "lg");
+    expect(items).toEqual([
+      { i: "speed", id: "speed", x: 1, y: 0, w: 3, h: 8 },
+      { i: "summary", id: "summary", x: 0, y: 8, w: 2, h: 3 },
+    ]);
+    expect(resolveLayout(undefined, ["summary"], "sm")).toEqual([
+      { i: "summary", id: "summary", x: 0, y: 0, w: 2, h: 3 },
+    ]);
+  });
+
+  it("moves a panel earlier or later in reading order, and resizes in place", () => {
+    const items = pack(defaultLayout(1280, ["summary", "map", "speed"]), 4);
+    expect(readingOrder(movePanel(items, "speed", -1, 4)).map((it) => it.i)).toEqual([
+      "summary",
+      "speed",
+      "map",
+    ]);
+    expect(movePanel(items, "summary", -1, 4)).toEqual(items); // already first
+    expect(movePanel(items, "nope" as PanelKey, 1, 4)).toEqual(items);
+    const resized = resizePanel(items, "map", { w: 4, h: 4 }, 4);
+    expect(resized.find((it) => it.i === "map")).toMatchObject({ x: 0, w: 4, h: 4 });
   });
 });

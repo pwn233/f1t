@@ -11,6 +11,8 @@ import { APP_VERSION, BUILD_SHA, REPO_URL } from "@/build-info";
 import { useIsTouchLayout } from "@/hooks/useMediaQuery";
 import { useT } from "@/i18n/useT";
 import { useSettings, type Smoothing } from "@/store/settings";
+import { Button } from "@/components/ui/button";
+import { resetLayout } from "@/store/resetLayout";
 import { Segmented } from "./Segmented";
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
@@ -122,6 +124,11 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
                   { value: "30", label: "30 s" },
                 ]}
               />
+            </Row>
+            <Row label={t.resetLayout}>
+              <Button variant="outline" onClick={resetLayout}>
+                {t.reset}
+              </Button>
             </Row>
           </Group>
           <Group title={t.about}>

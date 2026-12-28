@@ -14,20 +14,27 @@ interface ActionMenuProps {
   /** Accessible name of the trigger, and the drawer title on touch. */
   label: string;
   items: ActionItem[];
-  icon: ReactNode;
+  /** An icon-only trigger, or … */
+  icon?: ReactNode;
+  /** … a text trigger (its text is its name). */
+  text?: string;
+  disabled?: boolean;
 }
 
 /** A dropdown on desktop and a bottom drawer on touch (SPEC §2 drawer rule). */
-export function ActionMenu({ label, items, icon }: ActionMenuProps) {
+export function ActionMenu({ label, items, icon, text, disabled }: ActionMenuProps) {
   const touch = useIsTouchLayout();
   const [open, setOpen] = useState(false);
-  const trigger = <Button variant="ghost" size="icon" aria-label={label} />;
+  const triggerProps = text
+    ? ({ variant: "outline", disabled } as const)
+    : ({ variant: "ghost", size: "icon", "aria-label": label, disabled } as const);
+  const trigger = <Button {...triggerProps} />;
 
   if (touch) {
     return (
       <>
-        <Button variant="ghost" size="icon" aria-label={label} onClick={() => setOpen(true)}>
-          {icon}
+        <Button {...triggerProps} onClick={() => setOpen(true)}>
+          {text ?? icon}
         </Button>
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetContent
@@ -62,7 +69,7 @@ export function ActionMenu({ label, items, icon }: ActionMenuProps) {
 
   return (
     <Menu.Root>
-      <Menu.Trigger render={trigger}>{icon}</Menu.Trigger>
+      <Menu.Trigger render={trigger}>{text ?? icon}</Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner className="z-50 outline-none" sideOffset={4} align="end">
           <Menu.Popup className="min-w-44 rounded-md border border-border bg-popover py-1 text-popover-foreground outline-none">

@@ -4,7 +4,15 @@ import { useIsDark } from "@/hooks/useApplySettings";
 import { useT } from "@/i18n/useT";
 import type { Messages } from "@/i18n/messages";
 import { formatDuration } from "@/lib/format";
-import { alignAxis, buildLine, cropLine, lapXs, lastX, overhang, valueAt } from "@/panels/prepare";
+import {
+  alignAxis,
+  buildLineFrom,
+  cropLine,
+  lapXs,
+  lastX,
+  overhang,
+  valueAt,
+} from "@/panels/prepare";
 import { displayUnit, distanceUnit, speedMode, type ChartMetric } from "@/panels/units";
 import type { VisibleFile } from "@/panels/visible";
 import { useSettings } from "@/store/settings";
@@ -42,8 +50,20 @@ const NOUN: Record<ChartMetric, keyof Messages> = {
   grade: "nounGrade",
 };
 
+/** An extra field chart: any other numeric record field, including developer fields (SPEC §4). */
+export interface ExtraField {
+  key: string;
+  units?: string;
+}
+
+const trim = (v: number) =>
+  Math.abs(v) >= 100 ? String(Math.round(v)) : String(Math.round(v * 100) / 100);
+
 interface ChartPanelProps {
-  metric: ChartMetric;
+  /** A core metric chart, or … */
+  metric?: ChartMetric;
+  /** … an extra field chart. */
+  extra?: ExtraField;
   files: VisibleFile[];
   baseline: VisibleFile;
   /** Whether the Baseline is the Primary file (it isn't while the primary is hidden). */
@@ -53,7 +73,8 @@ interface ChartPanelProps {
 
 /** One metric chart (SPEC §4): every Visible file overlaid, readout at the cursor in the header. */
 export function ChartPanel({
-  metric,
+  metric = "speed",
+  extra,
   files,
   baseline,
   baselineIsPrimary = true,
@@ -64,8 +85,11 @@ export function ChartPanel({
   const dark = useIsDark();
   const sport = baseline.activity.sport;
   const yUnit = useMemo(
-    () => displayUnit(metric, { units, tempUnit, sport }),
-    [metric, units, tempUnit, sport],
+    () =>
+      extra
+        ? { unit: extra.units ?? "", convert: (v: number) => v, format: trim }
+        : displayUnit(metric, { units, tempUnit, sport }),
+    [extra, metric, units, tempUnit, sport],
   );
   const dUnit = useMemo(() => distanceUnit(units), [units]);
   // Distance needs every file to have one; otherwise all files align on Moving time.
@@ -83,11 +107,14 @@ export function ChartPanel({
         max,
       ),
       lines: files.map((f) => {
-        const line = buildLine(f.activity, metric, axis, smoothing, yUnit, dUnit);
+        const raw = extra
+          ? f.activity.series.extra.find((e) => e.key === extra.key)?.values
+          : f.activity.series.metrics[metric];
+        const line = buildLineFrom(f.activity, raw, axis, smoothing, yUnit, dUnit);
         return line && f.id !== baseline.id ? cropLine(line, max) : line;
       }),
     };
-  }, [files, baseline, metric, axis, smoothing, yUnit, dUnit]);
+  }, [files, baseline, extra, metric, axis, smoothing, yUnit, dUnit]);
   const single = files.length === 1;
   const series = useMemo<ChartSeries[]>(
     () =>
@@ -105,8 +132,8 @@ export function ChartPanel({
   const laps = useMemo(() => lapXs(baseline.activity, axis, dUnit), [baseline, axis, dUnit]);
   const [cursor, setCursor] = useState<number | undefined>();
 
-  const title = chartTitle(metric, sport, t);
-  const noun = t[NOUN[metric]] as string;
+  const title = extra ? extra.key : chartTitle(metric, sport, t);
+  const noun = extra ? extra.key : (t[NOUN[metric]] as string);
   if (!lines.some(Boolean)) {
     return (
       <Panel title={title} style={style}>

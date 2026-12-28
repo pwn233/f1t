@@ -155,6 +155,23 @@ const en = {
   noBasemap: "Map background unavailable offline",
   scrub: "Position along the route",
   stripMetric: "Value",
+
+  // Panel editing (SPEC §6)
+  panelActions: (title: string) => `Actions for ${title}`,
+  moveEarlier: "Move earlier",
+  moveLater: "Move later",
+  sizeS: "Size S",
+  sizeM: "Size M",
+  sizeL: "Size L",
+  hidePanel: "Hide",
+  hiddenCount: (n: number) => `Hidden (${n})`,
+  showPanel: (title: string) => `Show ${title}`,
+  reset: "Reset",
+  resetLayout: "Reset panel layout",
+  layoutReset: "Panel layout reset.",
+  editHint: "Drag ⠿ to move · drag the corner to resize · ⋯ for size and hide",
+  dragToMove: "Drag to move",
+  resizeGrip: "Drag to resize",
 };
 
 /** Same keys as English; strings stay strings, message functions keep their signature. */
@@ -304,6 +321,22 @@ const th: Messages = {
   noBasemap: "แสดงพื้นหลังแผนที่ไม่ได้ขณะออฟไลน์",
   scrub: "ตำแหน่งบนเส้นทาง",
   stripMetric: "ค่า",
+
+  panelActions: (title) => `การทำงานสำหรับ ${title}`,
+  moveEarlier: "เลื่อนขึ้นก่อน",
+  moveLater: "เลื่อนไปทีหลัง",
+  sizeS: "ขนาด S",
+  sizeM: "ขนาด M",
+  sizeL: "ขนาด L",
+  hidePanel: "ซ่อน",
+  hiddenCount: (n) => `ซ่อนอยู่ (${n})`,
+  showPanel: (title) => `แสดง ${title}`,
+  reset: "รีเซ็ต",
+  resetLayout: "รีเซ็ตการจัดวางแผง",
+  layoutReset: "รีเซ็ตการจัดวางแผงแล้ว",
+  editHint: "ลาก ⠿ เพื่อย้าย · ลากมุมเพื่อปรับขนาด · ⋯ สำหรับขนาดและการซ่อน",
+  dragToMove: "ลากเพื่อย้าย",
+  resizeGrip: "ลากเพื่อปรับขนาด",
   dismiss: "ปิด",
 };
 

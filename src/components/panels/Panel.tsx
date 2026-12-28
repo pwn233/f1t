@@ -1,5 +1,11 @@
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
+import { EllipsisIcon } from "lucide-react";
+import { ActionMenu, type ActionItem } from "@/components/files/ActionMenu";
+import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
+
+/** Set by the grid in Edit mode: the panel shows its ⠿ handle, size and ⋯ menu (SPEC §6). */
+export const PanelEditContext = createContext<{ size: string; actions: ActionItem[] } | null>(null);
 
 interface PanelProps {
   title: string;
@@ -12,18 +18,42 @@ interface PanelProps {
 
 /** A Panel: hairline card, 12 px/500 title, 10 px padding (SPEC §8). */
 export function Panel({ title, aside, children, className, style }: PanelProps) {
+  const t = useT();
+  const edit = useContext(PanelEditContext);
   return (
     <section
       aria-label={title}
       style={style}
       className={cn(
-        "flex min-h-0 min-w-0 flex-col gap-2 rounded-md border border-border p-2.5",
+        "flex h-full min-h-0 min-w-0 flex-col gap-2 rounded-md border border-border bg-background p-2.5",
         className,
       )}
     >
-      <header className="flex min-h-5 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 className="text-xs font-medium">{title}</h2>
-        {aside}
+      <header className="flex min-h-5 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <div className="flex min-w-0 items-center gap-1">
+          {edit && (
+            <span
+              className="drag-handle -my-2 -ml-1 flex size-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-base text-muted-foreground hover:bg-muted active:cursor-grabbing"
+              title={t.dragToMove}
+              aria-hidden="true"
+            >
+              ⠿
+            </span>
+          )}
+          <h2 className="truncate text-xs font-medium">{title}</h2>
+        </div>
+        {edit ? (
+          <div className="-my-2 flex items-center gap-1">
+            <span className="text-xs text-muted-foreground tabular-nums">{edit.size}</span>
+            <ActionMenu
+              label={t.panelActions(title)}
+              icon={<EllipsisIcon aria-hidden="true" />}
+              items={edit.actions}
+            />
+          </div>
+        ) : (
+          aside
+        )}
       </header>
       <div className="min-h-0 flex-1">{children}</div>
     </section>

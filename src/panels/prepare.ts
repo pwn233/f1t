@@ -54,7 +54,18 @@ export function buildLine(
   unit: DisplayUnit,
   distance: DisplayUnit,
 ): Line | undefined {
-  const raw = a.series.metrics[metric];
+  return buildLineFrom(a, a.series.metrics[metric], axis, smoothingSec, unit, distance);
+}
+
+/** As buildLine, for any per-record column (extra field charts). */
+export function buildLineFrom(
+  a: Activity,
+  raw: Float64Array | undefined,
+  axis: XAxis,
+  smoothingSec: number,
+  unit: DisplayUnit,
+  distance: DisplayUnit,
+): Line | undefined {
   if (!raw) return undefined;
   const ys = smooth(a.series.time, raw, smoothingSec);
   const xs = xValues(a, axis, distance);

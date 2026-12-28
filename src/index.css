@@ -121,3 +121,38 @@
     min-height: 100dvh;
   }
 }
+
+/* Panel editing (SPEC §6). react-grid-layout hides resize handles until :hover, which hides
+   them on touch: the grip is always visible in Edit mode, dark on hover and while resizing. */
+.react-grid-item > .react-resizable-handle.grip {
+  opacity: 1;
+  width: 44px;
+  height: 44px;
+  right: 0;
+  bottom: 0;
+  padding: 4px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  background-image: none;
+  color: var(--muted-foreground);
+  cursor: se-resize;
+  touch-action: none;
+}
+.react-grid-item > .react-resizable-handle.grip::after {
+  display: none;
+}
+.react-grid-item > .react-resizable-handle.grip:hover,
+.react-grid-item.resizing > .react-resizable-handle.grip {
+  color: var(--foreground);
+}
+.react-grid-item.react-grid-placeholder {
+  background: var(--muted);
+  opacity: 1;
+  border: 1px dashed var(--foreground);
+  border-radius: var(--radius);
+}
+.react-grid-item.react-draggable-dragging,
+.react-grid-item.resizing {
+  z-index: 3;
+}
