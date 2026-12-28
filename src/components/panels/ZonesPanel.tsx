@@ -1,3 +1,4 @@
+import { useScrollHint } from "@/hooks/useScrollHint";
 import type { CSSProperties } from "react";
 import { FileDot } from "@/components/files/FileDot";
 import type { ZoneTimes } from "@/fit/model";
@@ -59,13 +60,15 @@ function Bars({
 /** Zones (Adaptive, SPEC §4): time in zone from the file's own time_in_zone messages. */
 export function ZonesPanel({ files, style }: { files: VisibleFile[]; style?: CSSProperties }) {
   const t = useT();
+  const hint = useScrollHint<HTMLElement>();
   const single = files.length === 1;
   const withZones = files.filter((f) => f.activity.zones);
   return (
     <Panel title={t.zones} style={style}>
       <div
         tabIndex={0}
-        className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-foreground flex h-full flex-col gap-3 overflow-y-auto"
+        ref={hint}
+        className="scroll-hint rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-foreground flex h-full flex-col gap-3 overflow-y-auto"
       >
         {withZones.map((f) =>
           (["heartRate", "power"] as const).map((kind) => {

@@ -3,6 +3,7 @@ import { Landing } from "@/components/shell/Landing";
 import { Toaster } from "@/components/shell/Toaster";
 import { TopBar } from "@/components/shell/TopBar";
 import { useApplySettings } from "@/hooks/useApplySettings";
+import { usePageScrollHint } from "@/hooks/useScrollHint";
 import { listenForLaunchFiles, takeSharedFiles } from "@/files/incoming";
 import { useFiles, warmDecoder } from "@/store/files";
 import { useLayout } from "@/store/layout";
@@ -33,6 +34,7 @@ const addFiles = (files: File[]) => {
 
 export default function App({ onFiles = addFiles }: AppProps) {
   useApplySettings();
+  usePageScrollHint();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const hasFiles = useFiles((s) => s.files.length > 0);
   const LoadedViewer = loadedViewer;

@@ -1,3 +1,4 @@
+import { useScrollHint } from "@/hooks/useScrollHint";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { ChevronRightIcon } from "lucide-react";
 import { FileDot, fileLetter } from "@/components/files/FileDot";
@@ -90,6 +91,7 @@ function Laps({ file }: { file: VisibleFile }) {
 /** Details (SPEC §4): collapsible Laps, Device and Raw messages sections. */
 export function DetailsPanel({ files, style }: { files: VisibleFile[]; style?: CSSProperties }) {
   const t = useT();
+  const hint = useScrollHint<HTMLElement>();
   const [rawId, setRawId] = useState(files[0]!.id);
   const raw = files.find((f) => f.id === rawId) ?? files[0]!;
   const single = files.length === 1;
@@ -98,13 +100,14 @@ export function DetailsPanel({ files, style }: { files: VisibleFile[]; style?: C
     <Panel title={t.details} style={style}>
       <div
         tabIndex={0}
-        className="h-full overflow-y-auto rounded-sm pr-1 outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+        ref={hint}
+        className="scroll-hint focus-visible:ring-inset h-full overflow-y-auto rounded-sm pr-1 outline-none focus-visible:ring-2 focus-visible:ring-foreground"
       >
         <Section title={t.laps} open>
           {files.map((f) => (
             <div key={f.id} className="flex gap-2 py-1">
               {!single && <FileDot slot={f.slot} />}
-              <div className="min-w-0 flex-1 overflow-x-auto">
+              <div ref={hint} className="scroll-hint min-w-0 flex-1 overflow-x-auto">
                 <Laps file={f} />
               </div>
             </div>

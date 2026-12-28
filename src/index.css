@@ -193,3 +193,97 @@
     transform: translateX(100%);
   }
 }
+
+/* Scroll hints (SPEC §8): no scrollbars; content fades out towards an edge that has more.
+   useScrollHint / usePageScrollHint set data-more-top / -bottom / -left / -right. */
+@property --fade-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-bottom {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-left {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-right {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+html,
+.scroll-hint {
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar,
+.scroll-hint::-webkit-scrollbar {
+  display: none;
+}
+.scroll-hint {
+  mask-image:
+    linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 var(--fade-top),
+      #000 calc(100% - var(--fade-bottom)),
+      transparent 100%
+    ),
+    linear-gradient(
+      to right,
+      transparent 0,
+      #000 var(--fade-left),
+      #000 calc(100% - var(--fade-right)),
+      transparent 100%
+    );
+  mask-composite: intersect;
+  transition:
+    --fade-top 150ms,
+    --fade-bottom 150ms,
+    --fade-left 150ms,
+    --fade-right 150ms;
+}
+.scroll-hint[data-more-top] {
+  --fade-top: 28px;
+}
+.scroll-hint[data-more-bottom] {
+  --fade-bottom: 28px;
+}
+.scroll-hint[data-more-left] {
+  --fade-left: 28px;
+}
+.scroll-hint[data-more-right] {
+  --fade-right: 28px;
+}
+/* While keyboard-focused, show everything so the focus ring is never faded. */
+.scroll-hint:focus-visible {
+  mask-image: none;
+}
+/* The page: fixed fades under the top bar and at the bottom of the viewport. */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset-inline: 0;
+  height: 32px;
+  pointer-events: none;
+  z-index: 30;
+  opacity: 0;
+  transition: opacity 150ms;
+}
+body::before {
+  top: calc(56px + env(safe-area-inset-top));
+  background: linear-gradient(var(--background), transparent);
+}
+body::after {
+  bottom: 0;
+  background: linear-gradient(transparent, var(--background));
+}
+html[data-more-top] body::before,
+html[data-more-bottom] body::after {
+  opacity: 1;
+}
