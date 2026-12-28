@@ -193,3 +193,155 @@
     transform: translateX(100%);
   }
 }
+
+/* PROTOTYPE (#30): scroll hints. .scroll-hint containers get data-more-top/-bottom/-left/-right. */
+@property --ft {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fb {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fl {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fr {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+.scroll-hint {
+  scrollbar-width: none;
+}
+.scroll-hint::-webkit-scrollbar {
+  display: none;
+}
+/* A and C: the content itself fades out towards an edge that has more. */
+:root:not([data-proto-scroll="B"]) .scroll-hint {
+  mask-image:
+    linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 var(--ft),
+      #000 calc(100% - var(--fb)),
+      transparent 100%
+    ),
+    linear-gradient(
+      to right,
+      transparent 0,
+      #000 var(--fl),
+      #000 calc(100% - var(--fr)),
+      transparent 100%
+    );
+  mask-composite: intersect;
+  transition:
+    --ft 150ms,
+    --fb 150ms,
+    --fl 150ms,
+    --fr 150ms;
+}
+:root:not([data-proto-scroll="B"]) .scroll-hint[data-more-top] {
+  --ft: 28px;
+}
+:root:not([data-proto-scroll="B"]) .scroll-hint[data-more-bottom] {
+  --fb: 28px;
+}
+:root:not([data-proto-scroll="B"]) .scroll-hint[data-more-left] {
+  --fl: 28px;
+}
+:root:not([data-proto-scroll="B"]) .scroll-hint[data-more-right] {
+  --fr: 28px;
+}
+/* C: a thin scrollbar appears while hovering. */
+:root[data-proto-scroll="C"] .scroll-hint {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+:root[data-proto-scroll="C"] .scroll-hint:hover {
+  scrollbar-color: var(--muted-foreground) transparent;
+}
+/* B: a soft inner shadow on an edge that has more (box-shadow on a sticky-free overlay). */
+:root[data-proto-scroll="B"] .scroll-hint {
+  --shade: rgb(0 0 0 / 0.16);
+  box-shadow:
+    inset 0 var(--ft) var(--ft) calc(var(--ft) * -1) var(--shade),
+    inset 0 calc(var(--fb) * -1) var(--fb) calc(var(--fb) * -1) var(--shade),
+    inset var(--fl) 0 var(--fl) calc(var(--fl) * -1) var(--shade),
+    inset calc(var(--fr) * -1) 0 var(--fr) calc(var(--fr) * -1) var(--shade);
+  transition:
+    --ft 150ms,
+    --fb 150ms,
+    --fl 150ms,
+    --fr 150ms;
+}
+.dark:root[data-proto-scroll="B"] .scroll-hint,
+:root.dark[data-proto-scroll="B"] .scroll-hint {
+  --shade: rgb(0 0 0 / 0.6);
+}
+:root[data-proto-scroll="B"] .scroll-hint[data-more-top] {
+  --ft: 14px;
+}
+:root[data-proto-scroll="B"] .scroll-hint[data-more-bottom] {
+  --fb: 14px;
+}
+:root[data-proto-scroll="B"] .scroll-hint[data-more-left] {
+  --fl: 14px;
+}
+:root[data-proto-scroll="B"] .scroll-hint[data-more-right] {
+  --fr: 14px;
+}
+
+/* The page: A and B hide its scrollbar and draw a fixed hint under the top bar / at the bottom. */
+:root[data-proto-scroll="A"],
+:root[data-proto-scroll="B"] {
+  scrollbar-width: none;
+}
+:root[data-proto-scroll="A"]::-webkit-scrollbar,
+:root[data-proto-scroll="B"]::-webkit-scrollbar {
+  display: none;
+}
+:root[data-proto-scroll="C"] {
+  scrollbar-width: thin;
+}
+:root[data-proto-scroll="A"] body::before,
+:root[data-proto-scroll="A"] body::after,
+:root[data-proto-scroll="B"] body::before,
+:root[data-proto-scroll="B"] body::after {
+  content: "";
+  position: fixed;
+  inset-inline: 0;
+  height: 32px;
+  pointer-events: none;
+  z-index: 30;
+  opacity: 0;
+  transition: opacity 150ms;
+}
+:root[data-proto-scroll] body::before {
+  top: 56px;
+}
+:root[data-proto-scroll] body::after {
+  bottom: 0;
+}
+:root[data-proto-scroll="A"] body::before {
+  background: linear-gradient(var(--background), transparent);
+}
+:root[data-proto-scroll="A"] body::after {
+  background: linear-gradient(transparent, var(--background));
+}
+:root[data-proto-scroll="B"] body::before {
+  height: 14px;
+  background: linear-gradient(rgb(0 0 0 / 0.14), transparent);
+}
+:root[data-proto-scroll="B"] body::after {
+  height: 14px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.14));
+}
+:root[data-more-top] body::before,
+:root[data-more-bottom] body::after {
+  opacity: 1;
+}

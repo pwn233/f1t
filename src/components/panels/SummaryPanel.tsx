@@ -1,3 +1,4 @@
+import { useScrollHint } from "@/hooks/useScrollHint";
 import type { CSSProperties } from "react";
 import { FileDot } from "@/components/files/FileDot";
 import type { Stat, StatKey } from "@/fit/model";
@@ -104,6 +105,7 @@ function Delta({ text }: { text: string | undefined }) {
 /** Summary (SPEC §4): stat tiles for one file; one column per file when comparing, the Baseline first. */
 export function SummaryPanel({ files, style }: { files: VisibleFile[]; style?: CSSProperties }) {
   const t = useT();
+  const hint = useScrollHint<HTMLElement>();
   const { units, tempUnit } = useSettings();
   const sport = files[0]!.activity.sport;
   const shown = rows(t, sport, { units, tempUnit }).filter((r) =>
@@ -116,7 +118,8 @@ export function SummaryPanel({ files, style }: { files: VisibleFile[]; style?: C
       <Panel title={t.summary} style={style}>
         <dl
           tabIndex={0}
-          className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-foreground grid h-full grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] content-start gap-x-3 gap-y-2 overflow-y-auto"
+          ref={hint}
+          className="scroll-hint rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-foreground grid h-full grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] content-start gap-x-3 gap-y-2 overflow-y-auto"
         >
           {shown.map((r) => (
             <div key={r.key} className="min-w-0">
@@ -135,7 +138,8 @@ export function SummaryPanel({ files, style }: { files: VisibleFile[]; style?: C
     <Panel title={t.summary} style={style}>
       <div
         tabIndex={0}
-        className="h-full overflow-auto rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+        ref={hint}
+        className="scroll-hint focus-visible:ring-inset h-full overflow-auto rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-foreground"
       >
         <table className="w-full text-left">
           <thead>

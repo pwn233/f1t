@@ -1,3 +1,4 @@
+import { useScrollHint } from "@/hooks/useScrollHint";
 import type { ReactNode } from "react";
 import { ExternalLinkIcon } from "lucide-react";
 import {
@@ -42,6 +43,7 @@ interface SettingsSheetProps {
 /** Settings: a dialog on desktop, a bottom drawer on phones and tablets (SPEC §2). */
 export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
   const t = useT();
+  const hint = useScrollHint<HTMLElement>();
   const s = useSettings();
 
   return (
@@ -51,7 +53,10 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
           <ModalTitle>{t.settings}</ModalTitle>
           <ModalDescription className="sr-only">{t.settings}</ModalDescription>
         </ModalHeader>
-        <div className="flex min-h-0 flex-col gap-5 overflow-y-auto px-4 pb-6">
+        <div
+          ref={hint}
+          className="scroll-hint flex min-h-0 flex-col gap-5 overflow-y-auto px-4 pb-6"
+        >
           <Group title={t.appearance}>
             <Row label={t.theme}>
               <Segmented
