@@ -22,7 +22,7 @@ import {
   type PanelKey,
 } from "@/panels/layout";
 import { CHART_METRICS, type ChartMetric } from "@/panels/units";
-import { useIsTouchLayout } from "@/hooks/useMediaQuery";
+import { useIsTouchLayout, useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { Tip } from "@/components/ui/tooltip";
 import { useFiles } from "@/store/files";
@@ -82,6 +82,8 @@ export function PanelGrid() {
   const host = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const touch = useIsTouchLayout();
+  // Reduced motion: a lifted panel follows the finger without growing (SPEC §9).
+  const still = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [resizing, setResizing] = useState<{ id: string; w: number; h: number } | null>(null);
 
   useEffect(() => {
@@ -210,7 +212,9 @@ export function PanelGrid() {
                 )}
                 style={
                   lifted
-                    ? { transform: `translate(${drag.dx}px, ${drag.dy}px) scale(1.03)` }
+                    ? {
+                        transform: `translate(${drag.dx}px, ${drag.dy}px)${still ? "" : " scale(1.03)"}`,
+                      }
                     : undefined
                 }
               >
