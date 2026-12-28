@@ -86,7 +86,9 @@ const blankStyle = (): StyleSpecification => ({
 });
 
 export default function RouteMap(props: RouteMapProps) {
-  const { tracks, single, interactive, cooperative, themeKey, onExpand, labels } = props;
+  const { tracks, single, interactive, cooperative, themeKey, onExpand, labels, onReady } = props;
+  const ready = useRef(onReady);
+  ready.current = onReady;
   const host = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<"map" | "noGl">(() => (hasWebGL2() ? "map" : "noGl"));
   const [offline, setOffline] = useState(false);
@@ -247,6 +249,7 @@ export default function RouteMap(props: RouteMapProps) {
         showCursor(useCursor.getState().x);
         unsubscribe = useCursor.subscribe(({ x }) => showCursor(x));
         host.current?.setAttribute("data-ready", "true");
+        ready.current?.();
       });
 
       // Hover (desktop) or tap (touch drawer) near a track moves the shared cursor.

@@ -24,6 +24,8 @@ import { useT } from "@/i18n/useT";
 import { formatDuration } from "@/lib/format";
 import { buildTrack, indexAtX } from "@/map/track";
 import { useCursor } from "@/panels/cursor";
+import { protoVariant, SLOW, sleep } from "@/components/prototype/variant";
+import { TrackSvg } from "./TrackSvg";
 import { afterCharts } from "@/panels/charts-drawn";
 import { alignAxis, buildLine, lastX, valueAt } from "@/panels/prepare";
 import { CHART_METRICS, displayUnit, distanceUnit, type ChartMetric } from "@/panels/units";
@@ -44,7 +46,9 @@ function useSeen<T extends Element>() {
     const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1));
     const io = new IntersectionObserver((entries) => {
       if (entries.some((e) => e.isIntersecting))
-        void afterCharts().then(() => idle(() => setSeen(true), { timeout: 1000 }));
+        void afterCharts()
+          .then(() => sleep(SLOW))
+          .then(() => idle(() => setSeen(true), { timeout: 1000 }));
     });
     io.observe(ref.current);
     return () => io.disconnect();
@@ -68,6 +72,7 @@ export function RouteMapPanel({ files, baseline, style }: RouteMapPanelProps) {
   const dark = useIsDark();
   const { units, xAxis } = useSettings();
   const [open, setOpen] = useState(false);
+  const [mapReady, setMapReady] = useState(false);
   const { ref, seen } = useSeen<HTMLDivElement>();
   const dUnit = useMemo(() => distanceUnit(units), [units]);
   const axis = alignAxis(
@@ -115,6 +120,7 @@ export function RouteMapPanel({ files, baseline, style }: RouteMapPanelProps) {
         cooperative={!inDrawer}
         themeKey={themeKey}
         onExpand={inDrawer ? undefined : expand}
+        onReady={() => setMapReady(true)}
         labels={labels}
       />
     </Suspense>
@@ -124,6 +130,7 @@ export function RouteMapPanel({ files, baseline, style }: RouteMapPanelProps) {
     <Panel title={t.routeMap} style={style}>
       <div ref={ref} className="relative h-full">
         {seen && !open && map(false)}
+        {!mapReady && !open && <MapLoading tracks={tracks} single={single} />}
         {touch && (
           <button
             type="button"
@@ -237,6 +244,36 @@ function ScrubStrip({
         onChange={(e) => setCursor(Number(e.target.value), "map")}
         className="h-10 w-full accent-foreground"
       />
+    </div>
+  );
+}
+
+/** PROTOTYPE (#28): what the map panel shows until MapLibre and the basemap have drawn. */
+function MapLoading({ tracks, single }: { tracks: MapTrack[]; single: boolean }) {
+  const variant = protoVariant();
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setShown(true), 150);
+    return () => clearTimeout(id);
+  }, []);
+  if (!shown) return null;
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 rounded-sm bg-background"
+    >
+      {variant === "A" && (
+        <div className="relative h-full overflow-hidden rounded-sm bg-muted before:absolute before:inset-0 before:-translate-x-full before:animate-[f1t-shimmer_1.4s_infinite] before:bg-gradient-to-r before:from-transparent before:via-background/60 before:to-transparent" />
+      )}
+      {variant === "B" && (
+        <TrackSvg tracks={tracks} single={single} note="Loading map background…" />
+      )}
+      {variant === "C" && (
+        <div className="flex h-full items-center justify-center gap-2 text-xs text-muted-foreground">
+          <span className="size-3 animate-spin rounded-full border-2 border-muted border-t-foreground" />
+          Loading map…
+        </div>
+      )}
     </div>
   );
 }
