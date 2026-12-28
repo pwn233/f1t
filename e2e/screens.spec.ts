@@ -7,11 +7,12 @@ import { expect, test } from "./test";
 
 const THEMES = ["light", "dark"] as const;
 
-async function ready(page: Page) {
+async function ready(page: Page, withMap = false) {
   await page.mouse.move(0, 0);
   await page.evaluate(() => document.fonts.ready);
-  const map = page.getByTestId("maplibre").first();
-  if (await map.count()) await expect(map).toHaveAttribute("data-ready", "true");
+  // The map starts after the charts, at an idle moment: wait for it rather than for its absence.
+  if (withMap)
+    await expect(page.getByTestId("maplibre").first()).toHaveAttribute("data-ready", "true");
   await page.evaluate(
     () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
   );
@@ -42,20 +43,20 @@ for (const theme of THEMES) {
 
   test(`viewer, one file (${theme})`, async ({ page }) => {
     await open(page, theme, "ride.fit");
-    await ready(page);
+    await ready(page, true);
     await shot(page, `viewer-1-${theme}`);
   });
 
   test(`viewer, two compared (${theme})`, async ({ page }) => {
     await open(page, theme, "big-endian.fit", "ride.fit");
-    await ready(page);
+    await ready(page, true);
     await shot(page, `viewer-2-${theme}`);
   });
 
   test(`edit mode (${theme})`, async ({ page }) => {
     await open(page, theme, "ride.fit");
     await page.getByRole("button", { name: "Edit" }).click();
-    await ready(page);
+    await ready(page, true);
     await shot(page, `edit-${theme}`);
   });
 
