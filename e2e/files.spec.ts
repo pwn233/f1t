@@ -65,7 +65,7 @@ test("multisport: pick two rides from the session picker", async ({ page }, info
   await open(page, "multisport.fit");
   const picker = page.getByRole("dialog");
   await expect(picker).toBeVisible();
-  if (info.project.name === "phone") await expect(picker).toHaveAttribute("data-side", "bottom");
+  if (info.project.name === "phone") await expect(picker).toHaveAttribute("data-form", "drawer");
   expect(await axe(page)).toEqual([]);
   const boxes = picker.getByRole("checkbox");
   await boxes.nth(0).check();

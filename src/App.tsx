@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Landing } from "@/components/shell/Landing";
-import { SettingsSheet } from "@/components/shell/SettingsSheet";
 import { Toaster } from "@/components/shell/Toaster";
 import { TopBar } from "@/components/shell/TopBar";
 import { useApplySettings } from "@/hooks/useApplySettings";
@@ -15,6 +14,12 @@ let loadedViewer: typeof import("@/components/viewer/Viewer").Viewer | undefined
 const loadViewer = () =>
   import("@/components/viewer/Viewer").then((m) => (loadedViewer = m.Viewer));
 const LazyViewer = lazy(async () => ({ default: await loadViewer() }));
+
+// Settings (with the dialog and drawer code) loads the same way: preloaded at idle, rendered directly.
+let loadedSettings: typeof import("@/components/shell/SettingsSheet").SettingsSheet | undefined;
+const loadSettings = () =>
+  import("@/components/shell/SettingsSheet").then((m) => (loadedSettings = m.SettingsSheet));
+const LazySettings = lazy(async () => ({ default: await loadSettings() }));
 
 interface AppProps {
   /** Override what happens to picked or dropped files (tests); defaults to adding them. */
@@ -31,6 +36,7 @@ export default function App({ onFiles = addFiles }: AppProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const hasFiles = useFiles((s) => s.files.length > 0);
   const LoadedViewer = loadedViewer;
+  const LoadedSettings = loadedSettings;
   const editing = useLayout((s) => s.editing);
   const setEditing = useLayout((s) => s.setEditing);
 
@@ -53,6 +59,7 @@ export default function App({ onFiles = addFiles }: AppProps) {
   useEffect(() => {
     const run = () => {
       void loadViewer();
+      void loadSettings();
       warmDecoder();
     };
     if (window.requestIdleCallback) {
@@ -82,7 +89,15 @@ export default function App({ onFiles = addFiles }: AppProps) {
         ) : (
           <Landing onFiles={onFiles} />
         )}
-        <SettingsSheet open={settingsOpen} onOpenChange={setSettingsOpen} />
+        {LoadedSettings ? (
+          <LoadedSettings open={settingsOpen} onOpenChange={setSettingsOpen} />
+        ) : (
+          settingsOpen && (
+            <Suspense fallback={null}>
+              <LazySettings open onOpenChange={setSettingsOpen} />
+            </Suspense>
+          )
+        )}
       </div>
     </Toaster>
   );

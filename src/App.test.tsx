@@ -115,13 +115,13 @@ describe("Settings sheet", () => {
     expect(within(dialog).getByText(/dev · local|\d+\.\d+\.\d+ · \w+/)).toBeTruthy();
   });
 
-  it("opens as a side sheet on desktop and a bottom drawer on touch", async () => {
+  it("opens as a dialog on desktop and a bottom drawer on touch", async () => {
     const { unmount } = renderApp();
-    expect((await openSettings()).getAttribute("data-side")).toBe("right");
+    expect((await openSettings()).getAttribute("data-form")).toBe("dialog");
     unmount();
     setMedia("(max-width: 999px)", true);
     renderApp();
-    expect((await openSettings()).getAttribute("data-side")).toBe("bottom");
+    expect((await openSettings()).getAttribute("data-form")).toBe("drawer");
   });
 });
 

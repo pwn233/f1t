@@ -116,7 +116,7 @@ describe("several open files", () => {
     fireEvent.click(await screen.findByRole("button", { name: MORE }));
     fireEvent.click(screen.getByRole("button", { name: m.fileActions("ride.fit") }));
     const drawer = await screen.findByRole("dialog");
-    expect(drawer.getAttribute("data-side")).toBe("bottom");
+    expect(drawer.getAttribute("data-form")).toBe("drawer");
     fireEvent.click(within(drawer).getByRole("button", { name: m.hide }));
     expect(await screen.findByText(m.hidden)).toBeTruthy();
   });
@@ -173,7 +173,7 @@ describe("multisport session picker", () => {
     renderApp();
     await pick("file-input", "multisport.fit");
     const drawer = await screen.findByRole("dialog");
-    expect(drawer.getAttribute("data-side")).toBe("bottom");
+    expect(drawer.getAttribute("data-form")).toBe("drawer");
     fireEvent.click(within(drawer).getByRole("button", { name: m.cancel }));
     await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toBeTruthy());
   });
