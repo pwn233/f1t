@@ -39,6 +39,8 @@ export function usePanels() {
   return useMemo(() => {
     const visible = visibleFiles(files);
     const baseline = baselineOf(visible, primaryId);
+    // Baseline first, then the other Visible files in list order (compare colours stay per file).
+    const ordered = baseline ? [baseline, ...visible.filter((f) => f !== baseline)] : [];
     const units = new Map<string, string | undefined>();
     for (const f of visible)
       for (const e of f.activity.series.extra) if (!units.has(e.key)) units.set(e.key, e.units);
@@ -57,6 +59,7 @@ export function usePanels() {
     return {
       visible,
       baseline,
+      ordered,
       shown,
       hiddenList,
       sport,
