@@ -97,13 +97,10 @@ test("clickable controls show a pointer cursor on desktop", async ({ page }, inf
   await page.getByTestId("file-input").setInputFiles(["fixtures/ride.fit"]);
   await expect(page.locator("canvas").first()).toBeVisible();
   expect(await cursors()).toEqual([]); // Viewer: File card, toggle, Details sections
-  await page.getByRole("button", { name: "Edit" }).click();
-  expect(await cursors()).toEqual([]); // edit toolbar and panel ⋯ buttons
   await page.getByRole("button", { name: "Actions for Summary" }).click();
   await expect(page.getByRole("menuitem").first()).toBeVisible();
   expect(await cursors()).toEqual([]); // panel menu
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Done" }).click();
   await page.getByRole("button", { name: "Settings" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   expect(await cursors()).toEqual([]); // Settings sheet

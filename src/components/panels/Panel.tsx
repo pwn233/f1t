@@ -4,8 +4,15 @@ import { ActionMenu, type ActionItem } from "@/components/files/ActionMenu";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 
-/** Set by the grid in Edit mode: the panel shows its ⠿ handle, size and ⋯ menu (SPEC §6). */
-export const PanelEditContext = createContext<{ size: string; actions: ActionItem[] } | null>(null);
+/**
+ * Set by the grid (SPEC §6, always-on editing): the panel's ⋯ menu, whether it shows the ⠿ drag
+ * handle (desktop), and its size while it is being resized.
+ */
+export const PanelEditContext = createContext<{
+  actions: ActionItem[];
+  handle: boolean;
+  size?: string;
+} | null>(null);
 
 interface PanelProps {
   title: string;
@@ -31,7 +38,7 @@ export function Panel({ title, aside, children, className, style }: PanelProps) 
     >
       <header className="flex min-h-5 flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <div className="flex min-w-0 items-center gap-1">
-          {edit && (
+          {edit?.handle && (
             <span
               className="drag-handle -my-2 -ml-1 flex size-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-base text-muted-foreground hover:bg-muted active:cursor-grabbing"
               title={t.dragToMove}
@@ -44,7 +51,12 @@ export function Panel({ title, aside, children, className, style }: PanelProps) 
         </div>
         {edit ? (
           <div className="-my-2 flex items-center gap-1">
-            <span className="text-xs text-muted-foreground tabular-nums">{edit.size}</span>
+            {aside}
+            {edit.size && (
+              <span className="text-xs font-medium tabular-nums" aria-live="polite">
+                {edit.size}
+              </span>
+            )}
             <ActionMenu
               label={t.panelActions(title)}
               icon={<EllipsisIcon aria-hidden="true" />}

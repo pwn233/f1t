@@ -19,15 +19,17 @@ interface ActionMenuProps {
   /** … a text trigger (its text is its name). */
   text?: string;
   disabled?: boolean;
+  /** Extra classes for the trigger button. */
+  className?: string;
 }
 
 /** A dropdown on desktop and a bottom drawer on touch (SPEC §2 drawer rule). */
-export function ActionMenu({ label, items, icon, text, disabled }: ActionMenuProps) {
+export function ActionMenu({ label, items, icon, text, disabled, className }: ActionMenuProps) {
   const touch = useIsTouchLayout();
   const [open, setOpen] = useState(false);
   const triggerProps = text
-    ? ({ variant: "outline", disabled } as const)
-    : ({ variant: "ghost", size: "icon", "aria-label": label, disabled } as const);
+    ? ({ variant: "outline", disabled, className } as const)
+    : ({ variant: "ghost", size: "icon", "aria-label": label, disabled, className } as const);
   const trigger = <Button {...triggerProps} />;
 
   if (touch) {

@@ -6,7 +6,6 @@ import { useApplySettings } from "@/hooks/useApplySettings";
 import { usePageScrollHint } from "@/hooks/useScrollHint";
 import { listenForLaunchFiles, takeSharedFiles } from "@/files/incoming";
 import { useFiles, warmDecoder } from "@/store/files";
-import { useLayout } from "@/store/layout";
 
 // The Viewer (File card, menus, session picker) loads on demand so Landing stays light (SPEC §9).
 // Once loaded it renders directly: a lazy component would wait out React's ~300 ms Suspense
@@ -39,14 +38,6 @@ export default function App({ onFiles = addFiles }: AppProps) {
   const hasFiles = useFiles((s) => s.files.length > 0);
   const LoadedViewer = loadedViewer;
   const LoadedSettings = loadedSettings;
-  const editing = useLayout((s) => s.editing);
-  const setEditing = useLayout((s) => s.setEditing);
-
-  // Edit mode belongs to the Viewer: leaving it (no files) ends editing.
-  useEffect(() => {
-    if (!hasFiles) setEditing(false);
-  }, [hasFiles, setEditing]);
-
   useEffect(() => {
     // Restore first, then add anything shared to the app or opened with it.
     void useFiles
@@ -75,10 +66,7 @@ export default function App({ onFiles = addFiles }: AppProps) {
   return (
     <Toaster>
       <div className="flex min-h-dvh flex-col">
-        <TopBar
-          onOpenSettings={() => setSettingsOpen(true)}
-          edit={hasFiles ? { editing, toggle: () => setEditing(!editing) } : undefined}
-        />
+        <TopBar onOpenSettings={() => setSettingsOpen(true)} />
         {/* One screen, no router: Landing is the Viewer with no Open files (SPEC §2). */}
         {hasFiles ? (
           LoadedViewer ? (

@@ -12,6 +12,7 @@ import {
   isExtra,
   limits,
   movePanel,
+  swapPanels,
   preset,
   readingOrder,
   resizePanel,
@@ -21,9 +22,13 @@ import {
   type PanelKey,
 } from "@/panels/layout";
 import { CHART_METRICS, type ChartMetric } from "@/panels/units";
+import { useIsTouchLayout } from "@/hooks/useMediaQuery";
+import { cn } from "@/lib/utils";
 import { useFiles } from "@/store/files";
 import { useLayout } from "@/store/layout";
 import { ChartPanel } from "./ChartPanel";
+import { HiddenPanelsTile } from "./HiddenPanelsTile";
+import { useSwapDrag } from "./useSwapDrag";
 import { DetailsPanel } from "./DetailsPanel";
 import { PanelEditContext, Placeholder } from "./Panel";
 import { PanelSkeletons } from "./PanelSkeletons";
@@ -34,7 +39,7 @@ import { ZonesPanel } from "./ZonesPanel";
 const isChart = (id: PanelKey): id is ChartMetric =>
   (CHART_METRICS as readonly string[]).includes(id);
 
-/** The resize grip: three-line diagonal mark, 44 px touch area, always visible in edit mode (SPEC §6). */
+/** The resize grip: three-line diagonal mark, 44 px touch area, always visible (SPEC §6). */
 function grip(label: string) {
   return function GripHandle(axis: ResizeHandleAxis, ref: Ref<HTMLElement>) {
     return (
@@ -57,18 +62,22 @@ function grip(label: string) {
   };
 }
 
-/** The panel grid: the saved Layout for this width, editable in Edit mode (SPEC §6). */
+/**
+ * The panel grid (SPEC §6): the saved Layout for this width, always editable. Drop a Panel on
+ * another to Swap them (useSwapDrag); resize from the corner grip.
+ */
 export function PanelGrid() {
   const t = useT();
   const files = useFiles((s) => s.files);
   const primaryId = useFiles((s) => s.primaryId);
-  const editing = useLayout((s) => s.editing);
   const saved = useLayout((s) => s.layouts);
   const save = useLayout((s) => s.save);
   const hide = useLayout((s) => s.hide);
   const { ordered, baseline, shown, extraUnits } = usePanels();
   const host = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
+  const touch = useIsTouchLayout();
+  const [resizing, setResizing] = useState<{ id: string; w: number; h: number } | null>(null);
 
   useEffect(() => {
     const ro = new ResizeObserver(([e]) => setWidth(Math.floor(e!.contentRect.width)));
@@ -80,6 +89,9 @@ export function PanelGrid() {
   // react-grid-layout doesn't report the first breakpoint, so derive it from the width (SPEC §6).
   const bp = breakpointFor(width);
   const cols = COLS[bp];
+  const items = width ? resolveLayout(saved[bp], shown, bp) : [];
+  const commit = (next: readonly Item[]) => save(bp, next);
+  const { drag, bind } = useSwapDrag((a, b) => commit(swapPanels(items, a, b, cols)), touch);
 
   let body: ReactNode = null;
   if (!settled && !baseline) {
@@ -87,10 +99,8 @@ export function PanelGrid() {
   } else if (settled && !baseline) {
     body = <Placeholder>{t.allHidden}</Placeholder>;
   } else if (baseline && width > 0) {
-    const items = resolveLayout(saved[bp], shown, bp);
     const order = readingOrder(items);
     const isPrimary = baseline.id === primaryId;
-    const commit = (next: readonly Item[]) => save(bp, next);
 
     const panel = (id: PanelKey): ReactNode => {
       if (isChart(id))
@@ -166,38 +176,60 @@ export function PanelGrid() {
         rowHeight={rowHeightFor(width)}
         margin={[8, 8]}
         containerPadding={[0, 0]}
-        dragConfig={{
-          enabled: editing,
-          handle: ".drag-handle",
-          threshold: 4,
-          enableUserSelectHack: false,
-        }}
+        // Moving is a Swap (useSwapDrag), not react-grid-layout's reflowing drag.
+        dragConfig={{ enabled: false }}
         resizeConfig={{
-          enabled: editing,
+          enabled: true,
           handles: ["se"],
           handleComponent: grip(t.resizeGrip),
           enableUserSelectHack: false,
         }}
-        onDragStop={(l) => commit(l as Item[])}
-        onResizeStop={(l) => commit(l as Item[])}
-        className={editing ? "editing select-none" : undefined}
+        onResizeStart={(_l, item) => item && setResizing({ id: item.i, w: item.w, h: item.h })}
+        onResize={(_l, _old, item) => item && setResizing({ id: item.i, w: item.w, h: item.h })}
+        onResizeStop={(l) => {
+          setResizing(null);
+          commit(l as Item[]);
+        }}
+        // A long-press Lifts a Panel on touch: no text selection or callout under the finger.
+        className={cn(touch && "select-none [-webkit-touch-callout:none]")}
       >
-        {items.map((it) => (
-          <div key={it.i} data-panel={it.i}>
-            <PanelEditContext
-              value={editing ? { size: `${it.w}×${it.h}`, actions: actions(it) } : null}
-            >
-              {panel(it.i)}
-            </PanelEditContext>
-          </div>
-        ))}
+        {items.map((it) => {
+          const lifted = drag?.id === it.i;
+          return (
+            <div key={it.i} data-panel={it.i} className={cn(lifted && "z-40")}>
+              <div
+                className={cn(
+                  "h-full rounded-md transition-shadow",
+                  lifted && "pointer-events-none shadow-xl",
+                  drag?.target === it.i && "ring-2 ring-foreground",
+                )}
+                style={
+                  lifted
+                    ? { transform: `translate(${drag.dx}px, ${drag.dy}px) scale(1.03)` }
+                    : undefined
+                }
+              >
+                <PanelEditContext
+                  value={{
+                    actions: actions(it),
+                    handle: !touch,
+                    size: resizing?.id === it.i ? `${resizing.w}×${resizing.h}` : undefined,
+                  }}
+                >
+                  {panel(it.i)}
+                </PanelEditContext>
+              </div>
+            </div>
+          );
+        })}
       </Responsive>
     );
   }
 
   return (
-    <div ref={host} className="min-w-0">
-      {body}
+    <div ref={host} className="flex min-w-0 flex-col gap-2">
+      <div ref={bind}>{body}</div>
+      {baseline && <HiddenPanelsTile />}
     </div>
   );
 }

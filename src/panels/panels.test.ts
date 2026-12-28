@@ -12,6 +12,7 @@ import {
   isExtra,
   limits,
   movePanel,
+  swapPanels,
   orderKeys,
   pack,
   preset,
@@ -289,6 +290,27 @@ describe("layout editing helpers (SPEC §6)", () => {
     expect(resolveLayout(undefined, ["summary"], "sm")).toEqual([
       { i: "summary", id: "summary", x: 0, y: 0, w: 2, h: 3 },
     ]);
+  });
+
+  it("swaps two panels: same sizes exchange places, nothing else moves", () => {
+    const items = pack(defaultLayout(1280, ["summary", "map", "speed", "heartRate"]), 4);
+    const swapped = swapPanels(items, "speed", "heartRate", 4);
+    const at = (id: string) => swapped.find((it) => it.i === id)!;
+    const was = (id: string) => items.find((it) => it.i === id)!;
+    expect([at("speed").x, at("speed").y]).toEqual([was("heartRate").x, was("heartRate").y]);
+    expect([at("heartRate").x, at("heartRate").y]).toEqual([was("speed").x, was("speed").y]);
+    expect(at("summary")).toEqual(was("summary"));
+    expect(at("map")).toEqual(was("map"));
+  });
+
+  it("swaps panels of different sizes, each keeping its size, and closes gaps", () => {
+    const items = pack(defaultLayout(1280, ["summary", "map", "power", "cadence"]), 4);
+    const swapped = swapPanels(items, "summary", "power", 4);
+    expect(readingOrder(swapped).map((it) => it.i)).toEqual(["power", "map", "summary", "cadence"]);
+    expect(swapped.find((it) => it.i === "summary")).toMatchObject({ w: 2, h: 3 });
+    expect(swapped.find((it) => it.i === "power")).toMatchObject({ w: 1, h: 2 });
+    expect(swapPanels(items, "summary", "summary", 4)).toEqual(items);
+    expect(swapPanels(items, "summary", "nope" as PanelKey, 4)).toEqual(items);
   });
 
   it("moves a panel earlier or later in reading order, and resizes in place", () => {
