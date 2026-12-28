@@ -2,9 +2,9 @@
 
 The automated checks (lint, type-check, unit tests with an 80% coverage gate, Playwright smoke + axe, 20 screenshot baselines and the first-load size budget) run on every push. This page covers what they can't: checks on real devices, and the release steps themselves. See [SPEC.md](../SPEC.md) §9 and §11.
 
-## Release steps (planned)
+## Release steps
 
-Releases come from a git tag, `release@v<version>`, matching `version` in `package.json`. The first is `release@v0.1.0`. The release workflow isn't built yet ([SPEC.md](../SPEC.md) §11); until it is, nothing deploys from a tag.
+Releases come from a git tag, `release@v<version>`, matching `version` in `package.json`. The first is `release@v0.1.0`. Pushing the tag runs [`.github/workflows/release.yml`](../.github/workflows/release.yml): it checks the tag against `package.json`, runs every CI check, creates the GitHub Release (notes generated from the commits), then deploys the build that passed the checks to GitHub Pages. Pushes to branches, `main` included, only run checks; nothing else deploys.
 
 1. Merge the work to `main`; CI must be green.
 2. Make sure `version` in `package.json` is the version being released.
@@ -12,7 +12,10 @@ Releases come from a git tag, `release@v<version>`, matching `version` in `packa
 4. Push the tag `release@v<version>`. The release workflow runs every check, creates the GitHub Release, then deploys to GitHub Pages.
 5. Check the live site at https://pwn233.github.io/f1t/: Settings › About shows the new version and build.
 
-One-time setup before the first release: GitHub Pages must be switched on with **Settings › Pages › Source: GitHub Actions**.
+One-time setup before the first release:
+
+1. Switch on GitHub Pages: **Settings › Pages › Source: GitHub Actions**.
+2. Allow tags to deploy: **Settings › Environments › github-pages › Deployment branches and tags**: add the tag rule `release@v*` (by default only the default branch may deploy, so a release would stop at the deploy job).
 
 ## Manual checklist
 

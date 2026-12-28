@@ -177,7 +177,7 @@ Source: [Research: stack facts](https://github.com/pwn233/f1t/issues/6), [Grilli
 | Theme                     | shadcn Vite `ThemeProvider` (light/dark/system) + inline pre-paint script in `index.html`                                                                                                                                                                |
 | PWA                       | `vite-plugin-pwa` 2 with `injectManifest`; precache must include `woff2` and the MapLibre worker; manifest `file_handlers` (`.fit`, `application/octet-stream`), `launch_handler`, `share_target` (Chromium only; picker and drag-and-drop stay primary) |
 | Routing                   | none (hash routing if ever needed)                                                                                                                                                                                                                       |
-| Deploy                    | GitHub Pages via Actions from a `release@v*` tag (planned; see §11), `base: '/f1t/'`; official configure/upload/deploy-pages actions                                                                                                                     |
+| Deploy                    | GitHub Pages via Actions from a `release@v*` tag (see §11), `base: '/f1t/'`; official configure/upload/deploy-pages actions                                                                                                                              |
 
 ## 11. Testing and CI
 
@@ -188,8 +188,8 @@ Source: [Grilling: testing strategy and fixtures](https://github.com/pwn233/f1t/
 - **Vitest** unit + component tests (happy-dom + Testing Library), **coverage gate 80% on everything**. Under bun this **requires `pool: 'threads'` and `@vitest/coverage-istanbul`** (the default forks pool crashes; V8 coverage cannot work on bun's JavaScriptCore). Verified by the spike.
 - **Playwright smoke** at 390 px and 1280 px: open → panels; compare 2 (crop note, Δ); edit (move via ⋯, resize, Reset + Undo); settings (theme, units); error toast. **axe** on each screen.
 - **Screenshot tests:** Landing, Viewer 1 file, Viewer 2 compared, edit mode, Settings sheet × light/dark × phone/desktop = 20 committed baselines; map in track-only mode, self-hosted fonts, fixed clock. Baselines are per-OS (`*-linux.png`): generate and commit them from **Linux CI**, not from the Windows dev machine.
-- **CI on every push/PR:** lint, type-check, Vitest + coverage, Playwright smoke + axe + screenshots, first-load size budget. **Deploy to Pages only from a release tag** (see Releases below; until that workflow exists, the current deploy job is gated on `main`).
-- **Releases (planned 2026-12-28, not built yet):** a release is a git tag `release@v<version>` (first: `release@v0.1.0`), matching `version` in `package.json`. Pushing the tag runs a release workflow: every CI check, then a GitHub Release for the tag, then the Pages deploy. Pushes to `main` stop deploying once this exists. Nothing is tagged or deployed until the owner says so.
+- **CI on every push/PR:** lint, type-check, Vitest + coverage, Playwright smoke + axe + screenshots, first-load size budget. **Deploy to Pages only from a release tag** (see Releases below).
+- **Releases (built 2026-12-28):** a release is a git tag `release@v<version>` (first: `release@v0.1.0`), matching `version` in `package.json`. Pushing the tag runs `.github/workflows/release.yml`: version check, every CI check (it calls `ci.yml`), a GitHub Release for the tag, then the Pages deploy of the build that passed the checks. Branch pushes (including `main`) only run checks. Steps and one-time setup in `docs/RELEASE.md`. Nothing is tagged or deployed until the owner says so.
 - **Manual release checklist:** iOS Safari (.fit picker), Android Chrome, installed PWA offline, desktop Chrome/Edge "Open with f1t", quick screen-reader pass.
 
 ## 12. Out of scope (v1)
