@@ -13,7 +13,8 @@
     "test": "bun --bun vitest run",
     "test:coverage": "bun --bun vitest run --coverage",
     "e2e": "bun --bun playwright test",
-    "size": "bun scripts/check-size.ts"
+    "size": "bun scripts/check-size.ts",
+    "fixtures": "bun scripts/gen-fixtures.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
@@ -22,6 +23,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
+    "fit-file-parser": "7.2.0",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
