@@ -92,6 +92,14 @@ _Avoid_: Sub-panel, tab
 The order, size and visibility of every Panel on the Viewer grid.
 _Avoid_: Arrangement, config
 
+**Swap**:
+Moving a Panel by dropping it on another: the two exchange places and each keeps its size.
+_Avoid_: Reorder, reflow
+
+**Lift**:
+On a phone, holding a Panel still until it rises under the finger, ready to be dragged and Swapped.
+_Avoid_: Pick up, grab mode
+
 **Adaptive**:
 The rule that a Stat, the Zones panel or an extra field chart appears only when a Visible file carries the data it needs. Core panels are not adaptive; they show a Placeholder instead.
 _Avoid_: Dynamic, conditional
