@@ -22,9 +22,10 @@ describe("Landing", () => {
     renderApp();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("DROP\n.FIT");
     expect(screen.getByText(messages.en.privacy)).toBeTruthy();
+    // The bundled sample ride is available from the first visit.
     expect(
       screen.getByRole("button", { name: messages.en.trySample }).hasAttribute("disabled"),
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it("passes picked files on and opens the picker from the button", () => {

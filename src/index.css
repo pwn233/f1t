@@ -156,3 +156,7 @@
 .react-grid-item.resizing {
   z-index: 3;
 }
+/* Outside Edit mode there is nothing to resize: hide the handles react-grid-layout still renders. */
+.react-grid-layout:not(.editing) .react-resizable-handle {
+  display: none;
+}

@@ -12,19 +12,25 @@ import { useLayout } from "@/store/layout";
 import { setMedia } from "@/test/setup";
 
 // happy-dom has no canvas: stand in for the uPlot chunk, keeping its contract.
-vi.mock("@/components/panels/UplotChart", () => ({
-  default: (p: UplotChartProps) => (
-    <div
-      role="slider"
-      tabIndex={0}
-      aria-label={p.label}
-      aria-valuetext={p.valueText}
-      data-series={p.series.length}
-      data-laps={p.laps.join(",")}
-      onKeyDown={(e) => p.onCursor(e.key === "Escape" ? undefined : 1)}
-    />
-  ),
-}));
+vi.mock("@/components/panels/UplotChart", async () => {
+  const { markChartDrawn } = await import("@/panels/charts-drawn");
+  return {
+    default: (p: UplotChartProps) => {
+      markChartDrawn(); // as the real chart does once drawn
+      return (
+        <div
+          role="slider"
+          tabIndex={0}
+          aria-label={p.label}
+          aria-valuetext={p.valueText}
+          data-series={p.series.length}
+          data-laps={p.laps.join(",")}
+          onKeyDown={(e) => p.onCursor(e.key === "Escape" ? undefined : 1)}
+        />
+      );
+    },
+  };
+});
 
 // No WebGL in happy-dom: stand in for the MapLibre chunk.
 vi.mock("@/components/map/RouteMap", () => ({

@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { FileIssue } from "@/fit/model";
-import { fileLine, friendlyLabel } from "@/files/label";
+import { fileLine, friendlyLabel, shortDistance } from "@/files/label";
 import { useDelayed } from "@/hooks/useDelayed";
 import { useT } from "@/i18n/useT";
 import { formatDuration } from "@/lib/format";
@@ -37,7 +37,18 @@ function FileText({ file, primary }: { file: OpenFile; primary?: boolean }) {
     <div className="min-w-0 flex-1">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
         <span className="truncate font-medium">
-          {file.activity ? friendlyLabel(file.activity, lang, units) : file.name}
+          {file.activity
+            ? file.sample
+              ? [
+                  t.sampleLabel,
+                  t.sampleRoute,
+                  file.activity.stats.distance &&
+                    shortDistance(file.activity.stats.distance.value, units),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+              : friendlyLabel(file.activity, lang, units)
+            : file.name}
         </span>
         {primary && (
           <span className="rounded-sm border border-border px-1.5 text-xs text-muted-foreground">
@@ -52,7 +63,11 @@ function FileText({ file, primary }: { file: OpenFile; primary?: boolean }) {
         )}
       </div>
       <div className="truncate text-xs text-muted-foreground">
-        {late ? t.reading : fileLine(file.name, file.activity, lang)}
+        {late
+          ? t.reading
+          : file.sample
+            ? `${file.name} · ${t.sampleCredit}`
+            : fileLine(file.name, file.activity, lang)}
       </div>
       {file.issues.map((issue) => (
         <div

@@ -1,0 +1,69 @@
+// Screenshot baselines (SPEC §11): Landing, Viewer with 1 file, 2 compared, edit mode and the
+// Settings sheet, in light and dark, on phone and desktop: 20 images. Baselines are per OS and
+// come from Linux CI. The map is track-only (OpenFreeMap is blocked), fonts are self-hosted and
+// the clock is fixed.
+import type { Page } from "@playwright/test";
+import { expect, test } from "./test";
+
+const THEMES = ["light", "dark"] as const;
+
+async function ready(page: Page) {
+  await page.mouse.move(0, 0);
+  await page.evaluate(() => document.fonts.ready);
+  const map = page.getByTestId("maplibre").first();
+  if (await map.count()) await expect(map).toHaveAttribute("data-ready", "true");
+  await page.evaluate(
+    () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+  );
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
+}
+
+async function open(page: Page, theme: (typeof THEMES)[number], ...files: string[]) {
+  await page.clock.setFixedTime(new Date("2026-12-28T03:00:00Z"));
+  await page.emulateMedia({ colorScheme: theme });
+  await page.goto("./");
+  if (files.length) {
+    await page.getByTestId("file-input").setInputFiles(files.map((f) => `fixtures/${f}`));
+    await expect(page.locator(".uplot").first()).toBeVisible();
+  }
+}
+
+const shot = (page: Page, name: string) =>
+  expect(page).toHaveScreenshot(`${name}.png`, { animations: "disabled", maxDiffPixelRatio: 0.01 });
+
+for (const theme of THEMES) {
+  test(`landing (${theme})`, async ({ page }) => {
+    await open(page, theme);
+    await ready(page);
+    await shot(page, `landing-${theme}`);
+  });
+
+  test(`viewer, one file (${theme})`, async ({ page }) => {
+    await open(page, theme, "ride.fit");
+    await ready(page);
+    await shot(page, `viewer-1-${theme}`);
+  });
+
+  test(`viewer, two compared (${theme})`, async ({ page }) => {
+    await open(page, theme, "big-endian.fit", "ride.fit");
+    await ready(page);
+    await shot(page, `viewer-2-${theme}`);
+  });
+
+  test(`edit mode (${theme})`, async ({ page }) => {
+    await open(page, theme, "ride.fit");
+    await page.getByRole("button", { name: "Edit" }).click();
+    await ready(page);
+    await shot(page, `edit-${theme}`);
+  });
+
+  test(`settings sheet (${theme})`, async ({ page }) => {
+    await open(page, theme);
+    await page.getByRole("button", { name: "Settings" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await ready(page);
+    await shot(page, `settings-${theme}`);
+  });
+}

@@ -10,6 +10,8 @@ import { DEFAULT_SETTINGS, useSettings } from "@/store/settings";
 import { fixtureFile, settle } from "@/test/fixtures";
 import { setMedia } from "@/test/setup";
 import { renderHook } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 const m = messages.en;
 /** The collapsed File card's button: its name is its visible text, ending in "+N files". */
@@ -205,5 +207,39 @@ describe("useDelayed", () => {
     rerender({ on: false });
     expect(result.current).toBe(false);
     vi.useRealTimers();
+  });
+});
+
+describe("Try a sample ride", () => {
+  it("opens the bundled sample, labelled as such with the route credit", async () => {
+    const bytes = readFileSync(join(process.cwd(), "public", "sample-ride.fit"));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(bytes)),
+    );
+    renderApp();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: m.trySample }));
+      await settle();
+    });
+    const c = await waitFor(card);
+    expect(within(c).getByText(`${m.sampleLabel} · ${m.sampleRoute} · 23.5 km`)).toBeTruthy();
+    expect(within(c).getByText(`sample-ride.fit · ${m.sampleCredit}`)).toBeTruthy();
+    expect(useFiles.getState().files[0]!.sample).toBe(true);
+    vi.unstubAllGlobals();
+  });
+
+  it("says so when the sample can't be loaded", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("", { status: 404 })),
+    );
+    renderApp();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: m.trySample }));
+      await settle();
+    });
+    expect(await screen.findByText(m.sampleFailed)).toBeTruthy();
+    vi.unstubAllGlobals();
   });
 });

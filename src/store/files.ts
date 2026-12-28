@@ -30,6 +30,8 @@ export interface OpenFile {
   /** Colour and letter: 0 = A … 3 = D. Stable while open. */
   slot: number;
   hidden: boolean;
+  /** The bundled sample ride (labelled as such, SPEC §11). */
+  sample?: boolean;
   status: "reading" | "ready";
   activity?: Activity;
   device?: Device;
@@ -54,7 +56,7 @@ interface FilesState {
   /** The last set of files, for Landing's "Last opened · Reopen". */
   recent?: StoredState;
   init(): Promise<void>;
-  addFiles(list: File[]): Promise<void>;
+  addFiles(list: File[], opts?: { sample?: boolean }): Promise<void>;
   replace(id: string, file: File): Promise<void>;
   remove(id: string): void;
   toggleHidden(id: string): void;
@@ -80,6 +82,19 @@ const defaults = (): Deps => ({
 });
 let deps: Deps | undefined;
 const d = () => (deps ??= defaults());
+
+/** Load the decoder Worker ahead of the first file (idle time on Landing). */
+export function warmDecoder(): void {
+  if (typeof Worker === "undefined") return;
+  const dec = (decoder ??= createDecoder());
+  dec.warm();
+  // A first parse in a fresh Worker runs cold (several times slower); decoding the bundled,
+  // precached sample once in the background means the user's first file opens at full speed.
+  void fetch(`${import.meta.env.BASE_URL}sample-ride.fit`)
+    .then((r) => (r.ok ? r.arrayBuffer() : undefined))
+    .then((buf) => buf && dec.decode(buf))
+    .catch(() => {});
+}
 
 /** Swap decoding, storage or toasts (tests). */
 export function configureFiles(over: Partial<Deps>): void {
@@ -120,6 +135,7 @@ const toEntry = (f: OpenFile): StoredEntry => ({
   sessionIndex: f.sessionIndex,
   slot: f.slot,
   hidden: f.hidden,
+  ...(f.sample ? { sample: true } : {}),
 });
 
 const fill = (
@@ -306,7 +322,7 @@ export const useFiles = create<FilesState>()((set, get) => {
       if (recent) await restore(recent);
     },
 
-    async addFiles(list) {
+    async addFiles(list, opts = {}) {
       const queue: { file: File; id: string }[] = [];
       let overflow = 0;
       for (const file of list) {
@@ -324,6 +340,7 @@ export const useFiles = create<FilesState>()((set, get) => {
               sessionIndex: 0,
               slot: freeSlot(s.files),
               hidden: false,
+              ...(opts.sample ? { sample: true } : {}),
               status: "reading",
               issues: [],
             },

@@ -72,3 +72,15 @@ describe("decode client", () => {
     await expect(job).rejects.toThrow("disposed");
   });
 });
+
+describe("warm", () => {
+  it("starts the worker once, before the first decode", async () => {
+    FakeWorker.made = 0;
+    const d = createDecoder(() => new FakeWorker());
+    d.warm();
+    d.warm();
+    expect(FakeWorker.made).toBe(1);
+    expect((await d.decode(loadFixture("ride.fit"))).ok).toBe(true);
+    expect(FakeWorker.made).toBe(1);
+  });
+});

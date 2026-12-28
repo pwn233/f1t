@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEve
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
 import { useCursor } from "@/panels/cursor";
+import { markChartDrawn } from "@/panels/charts-drawn";
 import { downsample, joinLines } from "@/panels/prepare";
 import { SYNC_KEY, type UplotChartProps } from "./chart-types";
 
@@ -135,6 +136,7 @@ export default function UplotChart(props: UplotChartProps) {
       },
     };
     const u = new uPlot(opts, data, host.current!);
+    markChartDrawn();
     plot.current = u;
 
     // Touch scrub: a horizontal drag moves the cursor; vertical panning still scrolls the page.

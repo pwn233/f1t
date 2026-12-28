@@ -14,6 +14,8 @@ export interface StoredEntry {
   sessionIndex: number;
   slot: number;
   hidden: boolean;
+  /** The bundled sample ride (labelled as such, SPEC §11). */
+  sample?: boolean;
 }
 
 export interface StoredState {

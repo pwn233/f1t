@@ -1,6 +1,7 @@
 // Deterministic FIT fixtures (SPEC §11). `bun run fixtures` writes the small ones to fixtures/;
 // a unit test checks the committed bytes still match this generator.
 import { BT, FitWriter, wrapFit, type FieldDef } from "./writer";
+import { SKY_LANE } from "./sky-lane";
 
 /** 2026-12-26T00:00:00Z (07:00 in Bangkok) in FIT epoch seconds. */
 export const T0 = 1_167_177_600;
@@ -38,6 +39,10 @@ interface Leg {
   /** Pause the timer at this leg second for `length` seconds. */
   pause?: { at: number; length: number };
   lapEvery?: number;
+  /** Auto-laps by distance (metres), like a device set to 5 km laps. */
+  lapEveryMeters?: number;
+  /** Ride until this distance instead of for `seconds`. */
+  untilMeters?: number;
 }
 
 interface ActivityOptions {
@@ -50,6 +55,9 @@ interface ActivityOptions {
   zeroNormalizedPower?: boolean;
   /** Leave total_moving_time out of the session. */
   noMovingTime?: boolean;
+  /** Follow this route (position and elevation by distance) instead of the test circle. */
+  route?: (dist: number) => { lat: number; lon: number; alt: number };
+  productName?: string;
 }
 
 const FILE_ID: FieldDef[] = [
@@ -204,8 +212,9 @@ function summarise(samples: Sample[]) {
 export function activityFile(opts: ActivityOptions): Uint8Array {
   const w = new FitWriter({ bigEndian: opts.bigEndian });
   const pair = (v: number) => (opts.enhancedArrays ? [v, v] : v);
-  w.define(0, MESG.file_id, FILE_ID).write(0, [4, 255, 1, 12345, T0, "f1t fixture"]);
-  w.define(1, MESG.device_info, DEVICE_INFO).write(1, [T0, 0, 255, 12345, 1, 123, "f1t fixture"]);
+  const product = opts.productName ?? "f1t fixture";
+  w.define(0, MESG.file_id, FILE_ID).write(0, [4, 255, 1, 12345, T0, product]);
+  w.define(1, MESG.device_info, DEVICE_INFO).write(1, [T0, 0, 255, 12345, 1, 123, product]);
   w.define(2, MESG.event, EVENT_FIELDS);
   w.define(3, MESG.record, recordFields(opts.enhancedArrays ?? false));
   w.define(4, MESG.lap, LAP);
@@ -219,6 +228,8 @@ export function activityFile(opts: ActivityOptions): Uint8Array {
     const start = clock;
     const samples: Sample[] = [];
     let lapStart = 0;
+    const legStartDist = dist;
+    let lapDist = dist;
     let laps = 0;
     w.write(2, [clock, EVENT.timer, EVENT_TYPE.start]);
     const closeLap = (endIdx: number) => {
@@ -246,7 +257,11 @@ export function activityFile(opts: ActivityOptions): Uint8Array {
       lapStart = endIdx;
     };
 
-    for (let i = 0; i < leg.seconds; i++) {
+    for (
+      let i = 0;
+      leg.untilMeters !== undefined ? dist - legStartDist < leg.untilMeters : i < leg.seconds;
+      i++
+    ) {
       if (leg.pause && i === leg.pause.at) {
         w.write(2, [clock, EVENT.timer, EVENT_TYPE.stop_all]);
         clock += leg.pause.length;
@@ -260,11 +275,16 @@ export function activityFile(opts: ActivityOptions): Uint8Array {
             ? 7 + 1.5 * Math.sin(i / 60)
             : 3 + 0.3 * Math.sin(i / 50);
       dist += speed;
-      const alt = 5 + 20 * Math.sin(dist / 1500);
-      const grade = (20 / 1500) * Math.cos(dist / 1500) * 100;
+      let alt = 5 + 20 * Math.sin(dist / 1500);
+      let grade = (20 / 1500) * Math.cos(dist / 1500) * 100;
       const angle = (dist / LOOP_M) * 2 * Math.PI;
-      const lat = CENTER.lat + 0.03 * Math.sin(angle);
-      const lon = CENTER.lon + 0.03 * Math.cos(angle);
+      let lat = CENTER.lat + 0.03 * Math.sin(angle);
+      let lon = CENTER.lon + 0.03 * Math.cos(angle);
+      if (opts.route) {
+        const p = opts.route(dist);
+        ({ lat, lon, alt } = p);
+        grade = ((opts.route(dist + 10).alt - opts.route(Math.max(0, dist - 10)).alt) / 20) * 100;
+      }
       const s: Sample = {
         t: clock,
         dist,
@@ -294,6 +314,10 @@ export function activityFile(opts: ActivityOptions): Uint8Array {
         leg.temperature ? s.temp : null,
       ]);
       if (leg.lapEvery && (i + 1) % leg.lapEvery === 0) closeLap(i + 1);
+      if (leg.lapEveryMeters && dist - lapDist >= leg.lapEveryMeters) {
+        closeLap(i + 1);
+        lapDist += leg.lapEveryMeters;
+      }
       clock++;
     }
     closeLap(samples.length);
@@ -537,3 +561,77 @@ export const FIXTURES: Record<string, () => Uint8Array> = {
   "developer-fields.fit": developerFields,
   "multisport.fit": multisport,
 };
+
+const EARTH_M = 6_371_008.8;
+const haversine = (a: readonly [number, number], b: readonly [number, number]) => {
+  const r = Math.PI / 180;
+  const dLat = (b[1] - a[1]) * r;
+  const dLon = (b[0] - a[0]) * r;
+  const x =
+    Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLon / 2) ** 2;
+  return 2 * EARTH_M * Math.asin(Math.sqrt(x));
+};
+
+/** Position along a closed [lon, lat] loop by distance (wrapping), and a nearly flat elevation. */
+export function loopRoute(points: readonly (readonly [number, number])[]) {
+  const cum = [0];
+  for (let i = 1; i < points.length; i++)
+    cum.push(cum[i - 1]! + haversine(points[i - 1]!, points[i]!));
+  const length = cum[cum.length - 1]!;
+  return {
+    length,
+    at(dist: number) {
+      const d = ((dist % length) + length) % length;
+      let i = 1;
+      while (i < cum.length - 1 && cum[i]! < d) i++;
+      const f = (d - cum[i - 1]!) / (cum[i]! - cum[i - 1]! || 1);
+      const [lon0, lat0] = points[i - 1]!;
+      const [lon1, lat1] = points[i]!;
+      // The lane is flat: a metre or two of gentle rise and fall.
+      return {
+        lon: lon0 + (lon1 - lon0) * f,
+        lat: lat0 + (lat1 - lat0) * f,
+        alt: 3 + 1.5 * Math.sin(d / 1800),
+      };
+    },
+  };
+}
+
+/**
+ * The bundled sample ride (SPEC §11, ticket #17): one lap of the Sky Lane at Suvarnabhumi with
+ * every metric, 5 km auto-laps and time in zone. Synthetic; the route geometry is OpenStreetMap's.
+ */
+export const sampleRide = () => {
+  const route = loopRoute(SKY_LANE);
+  return wrapFit(
+    activityFile({
+      legs: [
+        leg({
+          sport: SPORT.cycling,
+          subSport: SUB.road,
+          seconds: 0,
+          untilMeters: route.length,
+          power: true,
+          lapEveryMeters: 5000,
+        }),
+      ],
+      timeInZone: true,
+      route: route.at,
+      productName: "f1t sample",
+    }),
+  );
+};
+
+/** Files shipped with the app, by path under public/. */
+export const PUBLIC_FILES: Record<string, () => Uint8Array> = {
+  "sample-ride.fit": sampleRide,
+};
+
+/** A ride of any length at 1 Hz with every metric (performance checks). */
+export const rideOfSeconds = (seconds: number) =>
+  wrapFit(
+    activityFile({
+      legs: [leg({ sport: SPORT.cycling, seconds, power: true, lapEvery: 600 })],
+      timeInZone: true,
+    }),
+  );

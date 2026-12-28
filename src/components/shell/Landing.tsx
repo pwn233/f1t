@@ -5,13 +5,15 @@ import { useFileDrop } from "@/hooks/useFileDrop";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { useFiles } from "@/store/files";
+import { openSample } from "@/files/sample";
 
 interface LandingProps {
   onFiles: (files: File[]) => void;
+  onSample?: () => void;
 }
 
 /** Viewer empty state: the whole screen is a drop target (SPEC §2, wireframe variant B). */
-export function Landing({ onFiles }: LandingProps) {
+export function Landing({ onFiles, onSample = () => void openSample() }: LandingProps) {
   const t = useT();
   const input = useRef<HTMLInputElement>(null);
   const { dragging, handlers } = useFileDrop(onFiles);
@@ -34,7 +36,7 @@ export function Landing({ onFiles }: LandingProps) {
         <p className="text-muted-foreground">{t.dropHint}</p>
         <div className="flex flex-wrap justify-center gap-2">
           <Button onClick={() => input.current?.click()}>{t.chooseFiles}</Button>
-          <Button variant="outline" disabled>
+          <Button variant="outline" onClick={onSample}>
             {t.trySample}
           </Button>
         </div>

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { FileDot, fileLetter } from "@/components/files/FileDot";
 import { useIsDark } from "@/hooks/useApplySettings";
 import { useT } from "@/i18n/useT";
@@ -19,7 +19,9 @@ import { useSettings } from "@/store/settings";
 import { DASHES, FILE_VARS, type ChartSeries } from "./chart-types";
 import { Panel, Placeholder } from "./Panel";
 
-const UplotChart = lazy(() => import("./UplotChart"));
+// Bundled with the Viewer chunk (itself lazy): a lazy chart would wait out React's ~300 ms
+// Suspense reveal throttle, missing the 0.5 s target for drawing panels (SPEC §9).
+import UplotChart from "./UplotChart";
 
 export function chartTitle(metric: ChartMetric, sport: string, t: Messages): string {
   switch (metric) {
@@ -190,22 +192,20 @@ export function ChartPanel({
     >
       <div className="flex h-full flex-col gap-1">
         <div className="min-h-0 flex-1">
-          <Suspense fallback={<div className="h-full" />}>
-            <UplotChart
-              series={series}
-              formatX={formatX}
-              formatY={yUnit.format}
-              invertY={yUnit.invert}
-              laps={laps}
-              xMax={xMax}
-              onCursor={setCursor}
-              label={`${title}. ${t.chartHint}`}
-              valueText={[xText, ...readout.map((r) => `${fileLetter(r.f.slot)} ${r.text}`)]
-                .filter(Boolean)
-                .join(", ")}
-              themeKey={dark ? "dark" : "light"}
-            />
-          </Suspense>
+          <UplotChart
+            series={series}
+            formatX={formatX}
+            formatY={yUnit.format}
+            invertY={yUnit.invert}
+            laps={laps}
+            xMax={xMax}
+            onCursor={setCursor}
+            label={`${title}. ${t.chartHint}`}
+            valueText={[xText, ...readout.map((r) => `${fileLetter(r.f.slot)} ${r.text}`)]
+              .filter(Boolean)
+              .join(", ")}
+            themeKey={dark ? "dark" : "light"}
+          />
         </div>
         {crops.map((c) => (
           <p key={c} className="text-xs text-muted-foreground">

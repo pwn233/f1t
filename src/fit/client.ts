@@ -23,6 +23,8 @@ export interface Decoder {
   /** Decode FIT bytes. The buffer is transferred to the Worker and unusable afterwards. */
   decode(buf: ArrayBuffer): Promise<DecodeResult>;
   dispose(): void;
+  /** Start the Worker ahead of the first file, so opening one is quick (SPEC §9). */
+  warm(): void;
 }
 
 const spawn = (): WorkerLike =>
@@ -66,6 +68,9 @@ export function createDecoder(makeWorker: () => WorkerLike = spawn): Decoder {
         pending.set(id, { resolve, reject });
         w.postMessage({ id, buf }, [buf]);
       });
+    },
+    warm() {
+      worker ??= start();
     },
     dispose() {
       worker?.terminate();

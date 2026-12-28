@@ -36,7 +36,7 @@ export default defineConfig({
       filename: "sw.ts",
       registerType: "autoUpdate",
       injectRegister: "script-defer",
-      injectManifest: { globPatterns: ["**/*.{js,css,html,woff2,svg,png}"] },
+      injectManifest: { globPatterns: ["**/*.{js,css,html,woff2,svg,png,fit}"] },
       manifest: {
         name: "f1t",
         short_name: "f1t",
@@ -44,6 +44,20 @@ export default defineConfig({
         theme_color: "#1c1b19",
         background_color: "#f7f6f2",
         display: "standalone",
+        // "Open with f1t" (Chromium desktop) and sharing .fit files to the installed app (SPEC §10).
+        file_handlers: [
+          {
+            action: "/f1t/",
+            accept: { "application/vnd.ant.fit": [".fit"], "application/octet-stream": [".fit"] },
+          },
+        ],
+        launch_handler: { client_mode: ["focus-existing", "auto"] },
+        share_target: {
+          action: "/f1t/share",
+          method: "POST",
+          enctype: "multipart/form-data",
+          params: { files: [{ name: "files", accept: [".fit", "application/octet-stream"] }] },
+        },
         icons: [
           { src: "pwa-192.png", sizes: "192x192", type: "image/png" },
           { src: "pwa-512.png", sizes: "512x512", type: "image/png" },

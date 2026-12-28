@@ -215,3 +215,14 @@ describe("storage", () => {
     expect(await s.loadBytes("drop")).toBeUndefined();
   });
 });
+
+describe("the sample ride", () => {
+  it("keeps its sample label across a reload", async () => {
+    await useFiles
+      .getState()
+      .addFiles([fixtureFile("ride.fit", "sample-ride.fit")], { sample: true });
+    expect(files()[0]!.sample).toBe(true);
+    await reload();
+    expect(files()[0]).toMatchObject({ sample: true, status: "ready" });
+  });
+});

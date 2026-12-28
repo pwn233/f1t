@@ -47,3 +47,27 @@ registerRoute(
 self.addEventListener("message", (event) => {
   if (event.data?.type === "SKIP_WAITING") void self.skipWaiting();
 });
+
+// Share target (SPEC §10): files shared to the installed app arrive as a POST; keep them in a
+// cache and hand over to the page, which opens them like dropped files.
+const SHARED_CACHE = "f1t:shared"; // also in src/files/incoming.ts
+self.addEventListener("fetch", (event) => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== "POST" || !url.pathname.endsWith("/share")) return;
+  event.respondWith(
+    (async () => {
+      const form = await event.request.formData();
+      const files = form.getAll("files").filter((f): f is File => f instanceof File);
+      const cache = await caches.open(SHARED_CACHE);
+      await Promise.all(
+        files.map((f, i) =>
+          cache.put(
+            new Request(`${self.registration.scope}__shared/${i}`),
+            new Response(f, { headers: { "x-file-name": encodeURIComponent(f.name) } }),
+          ),
+        ),
+      );
+      return Response.redirect(`${self.registration.scope}?shared=${files.length}`, 303);
+    })(),
+  );
+});

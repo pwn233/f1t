@@ -53,10 +53,3 @@ test("settings: theme, language, persistence across reload", async ({ page }, in
   await expect(page.getByRole("button", { name: "เลือกไฟล์" })).toBeVisible();
   expect(errors).toEqual([]);
 });
-
-test("landing screenshot", async ({ page }) => {
-  await page.goto("./");
-  await expect(page.getByRole("button", { name: "Choose files" })).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
-  await expect(page).toHaveScreenshot("landing.png", { animations: "disabled" });
-});

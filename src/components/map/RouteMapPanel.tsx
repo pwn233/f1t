@@ -24,6 +24,7 @@ import { useT } from "@/i18n/useT";
 import { formatDuration } from "@/lib/format";
 import { buildTrack, indexAtX } from "@/map/track";
 import { useCursor } from "@/panels/cursor";
+import { afterCharts } from "@/panels/charts-drawn";
 import { alignAxis, buildLine, lastX, valueAt } from "@/panels/prepare";
 import { CHART_METRICS, displayUnit, distanceUnit, type ChartMetric } from "@/panels/units";
 import type { VisibleFile } from "@/panels/visible";
@@ -39,8 +40,11 @@ function useSeen<T extends Element>() {
   const [seen, setSeen] = useState(() => typeof IntersectionObserver === "undefined");
   useEffect(() => {
     if (seen || !ref.current) return;
+    // On screen: start MapLibre once the charts have drawn, at an idle moment (SPEC §9).
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1));
     const io = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) setSeen(true);
+      if (entries.some((e) => e.isIntersecting))
+        void afterCharts().then(() => idle(() => setSeen(true), { timeout: 1000 }));
     });
     io.observe(ref.current);
     return () => io.disconnect();

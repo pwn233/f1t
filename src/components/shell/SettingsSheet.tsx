@@ -137,6 +137,9 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
                 {APP_VERSION} · {BUILD_SHA}
               </span>
             </Row>
+            <Row label={t.sampleRide}>
+              <span className="text-xs text-muted-foreground">{t.sampleCredit}</span>
+            </Row>
             <Row label={t.sourceCode}>
               <a
                 href={REPO_URL}
