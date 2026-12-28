@@ -69,3 +69,42 @@ test("compare crops files longer than the Baseline and shows Δ", async ({ page 
   await expect(panel(page, "Summary").getByText("Δ +6.29")).toBeVisible();
   expect(await axe(page)).toEqual([]);
 });
+
+// Tailwind 4 resets buttons to `cursor: default`; on desktop anything clickable shows a hand.
+test("clickable controls show a pointer cursor on desktop", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "cursors are a mouse affordance");
+  await page.goto("./");
+  const cursors = () =>
+    page.evaluate(() =>
+      [
+        ...document.querySelectorAll<HTMLElement>(
+          'button, [role="button"], [role="menuitem"], summary, select',
+        ),
+      ]
+        .filter(
+          (el) =>
+            el.getClientRects().length &&
+            !el.matches(":disabled, [aria-disabled='true'], [data-disabled], .drag-handle"),
+        )
+        .filter((el) => !el.closest(".maplibregl-map")) // MapLibre styles its own controls
+        .map(
+          (el) =>
+            `${getComputedStyle(el).cursor} ${el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 24)}`,
+        )
+        .filter((s) => !s.startsWith("pointer ")),
+    );
+  expect(await cursors()).toEqual([]); // Landing
+  await page.getByTestId("file-input").setInputFiles(["fixtures/ride.fit"]);
+  await expect(page.locator("canvas").first()).toBeVisible();
+  expect(await cursors()).toEqual([]); // Viewer: File card, toggle, Details sections
+  await page.getByRole("button", { name: "Edit" }).click();
+  expect(await cursors()).toEqual([]); // edit toolbar and panel ⋯ buttons
+  await page.getByRole("button", { name: "Actions for Summary" }).click();
+  await expect(page.getByRole("menuitem").first()).toBeVisible();
+  expect(await cursors()).toEqual([]); // panel menu
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(await cursors()).toEqual([]); // Settings sheet
+});

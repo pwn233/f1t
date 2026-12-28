@@ -78,7 +78,7 @@ export function ActionMenu({ label, items, icon, text, disabled }: ActionMenuPro
                 key={item.label}
                 disabled={item.disabled}
                 onClick={item.onSelect}
-                className="flex h-10 cursor-default items-center px-3 outline-none select-none data-disabled:opacity-50 data-highlighted:bg-muted"
+                className="flex h-10 cursor-pointer items-center px-3 data-disabled:cursor-default outline-none select-none data-disabled:opacity-50 data-highlighted:bg-muted"
               >
                 {item.label}
               </Menu.Item>

@@ -107,6 +107,18 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* Tailwind 4 resets buttons to `cursor: default`: anything clickable shows a hand. The drag
+     handle (grab) and resize grip (se-resize) set their own. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="menuitem"]:not([data-disabled]),
+  [role="menuitemradio"]:not([data-disabled]),
+  [role="option"]:not([aria-disabled="true"]),
+  select:not(:disabled),
+  summary,
+  label:has(> input:not(:disabled)) {
+    cursor: pointer;
+  }
   html {
     @apply font-sans;
     -webkit-tap-highlight-color: transparent;
