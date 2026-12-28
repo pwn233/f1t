@@ -37,9 +37,9 @@ export default function UplotChart(props: UplotChartProps) {
   );
 
   // Latest props for uPlot's callbacks and for (re)building, without rebuilding on every change.
-  const latest = useRef({ onCursor: props.onCursor, laps, data, size, series });
+  const latest = useRef({ onCursor: props.onCursor, laps, data, size, series, xMax: props.xMax });
   useLayoutEffect(() => {
-    latest.current = { onCursor: props.onCursor, laps, data, size, series };
+    latest.current = { onCursor: props.onCursor, laps, data, size, series, xMax: props.xMax };
   });
 
   const ready = size.width > 0 && size.height > 0;
@@ -68,7 +68,14 @@ export default function UplotChart(props: UplotChartProps) {
         y: false,
         points: { size: 7, fill: ink },
       },
-      scales: { x: { time: false }, y: { dir: invertY ? -1 : 1 } },
+      scales: {
+        x: {
+          time: false,
+          // From 0 to the Baseline's length when known (SPEC §3), else the data's extent.
+          range: (_u, min, max) => [Math.min(0, min), latest.current.xMax || max],
+        },
+        y: { dir: invertY ? -1 : 1 },
+      },
       axes: [
         { ...axis, size: 26, values: (_, vals) => vals.map(formatX) },
         { ...axis, size: 42, values: (_, vals) => vals.map(formatY) },
@@ -147,6 +154,11 @@ export default function UplotChart(props: UplotChartProps) {
   useEffect(() => plot.current?.redraw(), [laps]);
 
   useEffect(() => plot.current?.setData(data), [data]);
+  // A new Baseline length re-ranges the x-axis.
+  useEffect(() => {
+    const u = plot.current;
+    if (u) u.setData(u.data);
+  }, [props.xMax]);
   useEffect(() => {
     if (ready) plot.current?.setSize(size);
   }, [ready, size]);

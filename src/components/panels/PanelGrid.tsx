@@ -48,7 +48,14 @@ export function PanelGrid() {
       const style: CSSProperties = { gridColumn: `span ${w}`, gridRow: `span ${h}` };
       if (isChart(id))
         return (
-          <ChartPanel key={id} metric={id} files={ordered} baseline={baseline} style={style} />
+          <ChartPanel
+            key={id}
+            metric={id}
+            files={ordered}
+            baseline={baseline}
+            baselineIsPrimary={baseline.id === primaryId}
+            style={style}
+          />
         );
       switch (id) {
         case "summary":

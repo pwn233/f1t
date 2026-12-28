@@ -81,7 +81,27 @@ function Value({ stat, unit }: { stat: Stat | undefined; unit: DisplayUnit }) {
   );
 }
 
-/** Summary (SPEC §4): stat tiles for one file; one column per file when comparing. */
+/** Small Δ against the Baseline (SPEC §4 compare), in the row's display unit. */
+export function deltaText(
+  stat: Stat | undefined,
+  base: Stat | undefined,
+  unit: DisplayUnit,
+): string | undefined {
+  if (!stat || !base) return undefined;
+  const d = unit.convert(stat.value) - unit.convert(base.value);
+  if (Number.isNaN(d)) return undefined;
+  const text = unit.format(Math.abs(d));
+  const zero = Number(text.replace(/[^0-9.]/g, "")) === 0;
+  return zero ? text : `${d > 0 ? "+" : "−"}${text}`;
+}
+
+function Delta({ text }: { text: string | undefined }) {
+  const t = useT();
+  if (!text) return null;
+  return <div className="text-xs text-muted-foreground tabular-nums">{t.delta(text)}</div>;
+}
+
+/** Summary (SPEC §4): stat tiles for one file; one column per file when comparing, the Baseline first. */
 export function SummaryPanel({ files, style }: { files: VisibleFile[]; style?: CSSProperties }) {
   const t = useT();
   const { units, tempUnit } = useSettings();
@@ -137,9 +157,18 @@ export function SummaryPanel({ files, style }: { files: VisibleFile[]; style?: C
                 <th scope="row" className="py-1 pr-2 text-xs font-normal text-muted-foreground">
                   {r.label}
                 </th>
-                {files.map((f) => (
+                {files.map((f, i) => (
                   <td key={f.id} className="py-1 pr-2 whitespace-nowrap">
                     <Value stat={f.activity.stats[r.key]} unit={r.unit} />
+                    {i > 0 && (
+                      <Delta
+                        text={deltaText(
+                          f.activity.stats[r.key],
+                          files[0]!.activity.stats[r.key],
+                          r.unit,
+                        )}
+                      />
+                    )}
                   </td>
                 ))}
               </tr>

@@ -15,6 +15,8 @@ export interface UplotChartProps {
   invertY?: boolean;
   /** Lap start positions on the x axis. */
   laps: number[];
+  /** Right end of the x-axis: the Baseline's length. */
+  xMax?: number;
   /** Called with the cursor's x value, or undefined when it leaves the chart. */
   onCursor: (x: number | undefined) => void;
   /** Accessible name and current value for the keyboard-scrubbable chart. */

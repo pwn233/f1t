@@ -154,3 +154,23 @@ export function lapXs(a: Activity, axis: XAxis, distance: DisplayUnit): number[]
     return xs[i]!;
   });
 }
+
+/** The activity's last x: its length by Distance or Moving time. */
+export function lastX(a: Activity, axis: XAxis, distance: DisplayUnit): number {
+  const xs = xValues(a, axis, distance);
+  for (let i = xs.length - 1; i >= 0; i--) if (!Number.isNaN(xs[i]!)) return xs[i]!;
+  return 0;
+}
+
+/** Drop the part of a line beyond the Baseline's length (Cropped, SPEC §3). */
+export function cropLine(line: Line, xMax: number): Line {
+  let n = line.x.length;
+  while (n > 0 && line.x[n - 1]! > xMax) n--;
+  return n === line.x.length ? line : { x: line.x.subarray(0, n), y: line.y.subarray(0, n) };
+}
+
+/** How far each file runs beyond the Baseline (0 when it doesn't), in x units. */
+export function overhang(lengths: number[], baseLength: number): number[] {
+  // Ignore sub-0.5% differences: the same ride twice shouldn't read as cropped.
+  return lengths.map((len) => (len - baseLength > baseLength * 0.005 ? len - baseLength : 0));
+}

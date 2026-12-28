@@ -3,7 +3,18 @@ import { decodeFit } from "@/fit/decode";
 import type { Activity } from "@/fit/model";
 import { loadFixture } from "@/test/fixtures";
 import { columnsFor, defaultLayout, rowHeightFor } from "./layout";
-import { buildLine, downsample, joinLines, lapXs, smooth, valueAt, xValues } from "./prepare";
+import {
+  buildLine,
+  cropLine,
+  downsample,
+  joinLines,
+  lapXs,
+  lastX,
+  overhang,
+  smooth,
+  valueAt,
+  xValues,
+} from "./prepare";
 import { displayUnit, distanceUnit, elevationUnit, speedMode } from "./units";
 import { baselineOf, visibleFiles } from "./visible";
 import type { OpenFile } from "@/store/files";
@@ -181,5 +192,19 @@ describe("visible files and the Baseline (SPEC §3)", () => {
     expect(baselineOf(visible, "d")?.id).toBe("d");
     expect(baselineOf(visible, "a")?.id).toBe("c");
     expect(baselineOf([], "a")).toBeUndefined();
+  });
+});
+
+describe("compare: Baseline length and cropping (SPEC §3)", () => {
+  it("measures lengths, crops lines and ignores tiny overhangs", async () => {
+    const ride = await activity("ride.fit");
+    const short = await activity("big-endian.fit");
+    const km = distanceUnit("metric");
+    expect(lastX(ride, "distance", km)).toBeCloseTo(8.45, 2);
+    expect(lastX(short, "time", km)).toBe(299);
+    const line = { x: f64([0, 1, 2, 3]), y: f64([1, 2, 3, 4]) };
+    expect(Array.from(cropLine(line, 1.5).x)).toEqual([0, 1]);
+    expect(cropLine(line, 5)).toBe(line);
+    expect(overhang([10, 10.04, 12, 8], 10)).toEqual([0, 0, 2, 0]);
   });
 });

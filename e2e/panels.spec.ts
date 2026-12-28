@@ -59,3 +59,12 @@ test("compare overlays two files and names the one lacking a metric", async ({ p
   await expect(panel(page, "Summary").getByRole("table")).toBeVisible();
   expect(await axe(page)).toEqual([]);
 });
+
+test("compare crops files longer than the Baseline and shows Δ", async ({ page }) => {
+  await open(page, "big-endian.fit", "ride.fit");
+  await expect(
+    panel(page, "Speed").getByText("B cropped: 6.29 km beyond the primary file not shown"),
+  ).toBeVisible();
+  await expect(panel(page, "Summary").getByText("Δ +6.29")).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+});

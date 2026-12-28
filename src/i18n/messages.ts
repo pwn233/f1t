@@ -137,6 +137,11 @@ const en = {
   count: "Count",
   rawFile: "File",
   allHidden: "Every open file is hidden. Show one from the File card.",
+  cropped: (letter: string, amount: string, base: string) =>
+    `${letter} cropped: ${amount} beyond ${base} not shown`,
+  thePrimaryFile: "the primary file",
+  fileLetterName: (letter: string) => `file ${letter}`,
+  delta: (value: string) => `Δ ${value}`,
 };
 
 /** Same keys as English; strings stay strings, message functions keep their signature. */
@@ -270,6 +275,10 @@ const th: Messages = {
   count: "จำนวน",
   rawFile: "ไฟล์",
   allHidden: "ซ่อนไฟล์ที่เปิดอยู่ทั้งหมด แสดงอย่างน้อยหนึ่งไฟล์จากรายการไฟล์",
+  cropped: (letter, amount, base) => `${letter} ถูกตัด: ส่วนที่เกิน${base} ${amount} ไม่แสดง`,
+  thePrimaryFile: "ไฟล์หลัก",
+  fileLetterName: (letter) => `ไฟล์ ${letter}`,
+  delta: (value) => `Δ ${value}`,
   dismiss: "ปิด",
 };
 

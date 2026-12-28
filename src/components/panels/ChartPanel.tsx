@@ -4,7 +4,7 @@ import { useIsDark } from "@/hooks/useApplySettings";
 import { useT } from "@/i18n/useT";
 import type { Messages } from "@/i18n/messages";
 import { formatDuration } from "@/lib/format";
-import { buildLine, lapXs, valueAt } from "@/panels/prepare";
+import { buildLine, cropLine, lapXs, lastX, overhang, valueAt } from "@/panels/prepare";
 import { displayUnit, distanceUnit, speedMode, type ChartMetric } from "@/panels/units";
 import type { VisibleFile } from "@/panels/visible";
 import { useSettings } from "@/store/settings";
@@ -46,11 +46,19 @@ interface ChartPanelProps {
   metric: ChartMetric;
   files: VisibleFile[];
   baseline: VisibleFile;
+  /** Whether the Baseline is the Primary file (it isn't while the primary is hidden). */
+  baselineIsPrimary?: boolean;
   style?: CSSProperties;
 }
 
 /** One metric chart (SPEC §4): every Visible file overlaid, readout at the cursor in the header. */
-export function ChartPanel({ metric, files, baseline, style }: ChartPanelProps) {
+export function ChartPanel({
+  metric,
+  files,
+  baseline,
+  baselineIsPrimary = true,
+  style,
+}: ChartPanelProps) {
   const t = useT();
   const { units, tempUnit, smoothing, xAxis } = useSettings();
   const dark = useIsDark();
@@ -62,10 +70,21 @@ export function ChartPanel({ metric, files, baseline, style }: ChartPanelProps) 
   const dUnit = useMemo(() => distanceUnit(units), [units]);
   // Distance needs every file to have one; otherwise all files align on Moving time.
   const axis = files.every((f) => f.activity.series.metrics.distance) ? xAxis : "time";
-  const lines = useMemo(
-    () => files.map((f) => buildLine(f.activity, metric, axis, smoothing, yUnit, dUnit)),
-    [files, metric, axis, smoothing, yUnit, dUnit],
-  );
+  // The Baseline's length sets the x-range; longer files are Cropped (SPEC §3).
+  const { lines, over, xMax } = useMemo(() => {
+    const max = lastX(baseline.activity, axis, dUnit);
+    return {
+      xMax: max,
+      over: overhang(
+        files.map((f) => lastX(f.activity, axis, dUnit)),
+        max,
+      ),
+      lines: files.map((f) => {
+        const line = buildLine(f.activity, metric, axis, smoothing, yUnit, dUnit);
+        return line && f.id !== baseline.id ? cropLine(line, max) : line;
+      }),
+    };
+  }, [files, baseline, metric, axis, smoothing, yUnit, dUnit]);
   const single = files.length === 1;
   const series = useMemo<ChartSeries[]>(
     () =>
@@ -101,6 +120,20 @@ export function ChartPanel({ metric, files, baseline, style }: ChartPanelProps) 
           return v === undefined ? [] : [{ f, text: `${yUnit.format(v)} ${yUnit.unit}` }];
         });
   const lacking = single ? [] : files.filter((_, i) => !lines[i]);
+  const baseName = baselineIsPrimary
+    ? t.thePrimaryFile
+    : t.fileLetterName(fileLetter(baseline.slot));
+  const crops = files.flatMap((f, i) =>
+    over[i]! > 0 && lines[i]
+      ? [
+          t.cropped(
+            fileLetter(f.slot),
+            axis === "time" ? formatDuration(over[i]!) : `${dUnit.format(over[i]!)} ${dUnit.unit}`,
+            baseName,
+          ),
+        ]
+      : [],
+  );
   const xText =
     cursor === undefined ? "" : `${formatX(cursor)}${axis === "time" ? "" : ` ${dUnit.unit}`}`;
 
@@ -125,21 +158,31 @@ export function ChartPanel({ metric, files, baseline, style }: ChartPanelProps) 
         </div>
       }
     >
-      <Suspense fallback={<div className="h-full" />}>
-        <UplotChart
-          series={series}
-          formatX={formatX}
-          formatY={yUnit.format}
-          invertY={yUnit.invert}
-          laps={laps}
-          onCursor={setCursor}
-          label={`${title}. ${t.chartHint}`}
-          valueText={[xText, ...readout.map((r) => `${fileLetter(r.f.slot)} ${r.text}`)]
-            .filter(Boolean)
-            .join(", ")}
-          themeKey={dark ? "dark" : "light"}
-        />
-      </Suspense>
+      <div className="flex h-full flex-col gap-1">
+        <div className="min-h-0 flex-1">
+          <Suspense fallback={<div className="h-full" />}>
+            <UplotChart
+              series={series}
+              formatX={formatX}
+              formatY={yUnit.format}
+              invertY={yUnit.invert}
+              laps={laps}
+              xMax={xMax}
+              onCursor={setCursor}
+              label={`${title}. ${t.chartHint}`}
+              valueText={[xText, ...readout.map((r) => `${fileLetter(r.f.slot)} ${r.text}`)]
+                .filter(Boolean)
+                .join(", ")}
+              themeKey={dark ? "dark" : "light"}
+            />
+          </Suspense>
+        </div>
+        {crops.map((c) => (
+          <p key={c} className="text-xs text-muted-foreground">
+            {c}
+          </p>
+        ))}
+      </div>
     </Panel>
   );
 }

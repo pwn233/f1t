@@ -149,3 +149,52 @@ describe("compare", () => {
     expect(panel(m.routeMap).style.gridRow).toBe("span 3");
   });
 });
+
+describe("compare: Baseline, cropping and Δ", () => {
+  it("crops files longer than the Baseline with an in-panel note", async () => {
+    await open("big-endian.fit", "ride.fit");
+    expect(
+      within(panel(m.speed)).getByText(m.cropped("B", "6.29 km", m.thePrimaryFile)),
+    ).toBeTruthy();
+    // Hiding the primary makes B the Baseline: nothing is cropped any more.
+    act(() => useFiles.getState().toggleHidden(useFiles.getState().files[0]!.id));
+    expect(within(panel(m.speed)).queryByText(/cropped/)).toBeNull();
+  });
+
+  it("names the Baseline by letter when it isn't the primary file", async () => {
+    await open("ride.fit", "big-endian.fit", "ride.fit");
+    act(() => useFiles.getState().toggleHidden(useFiles.getState().files[0]!.id));
+    expect(
+      within(panel(m.speed)).getByText(m.cropped("C", "6.29 km", m.fileLetterName("B"))),
+    ).toBeTruthy();
+  });
+
+  it("shows Δ against the Baseline under compared values", async () => {
+    await open("ride.fit", "big-endian.fit");
+    const summary = panel(m.summary);
+    expect(within(summary).getByText(m.delta("−6.29"))).toBeTruthy(); // distance
+    expect(within(summary).getByText(m.delta("−15:00"))).toBeTruthy(); // moving time
+  });
+});
+
+describe("deltaText", () => {
+  it("signs differences and leaves zero unsigned", async () => {
+    const { deltaText } = await import("./SummaryPanel");
+    const u = {
+      unit: "W",
+      convert: (v: number) => v,
+      format: (v: number) => String(Math.round(v)),
+    };
+    expect(deltaText({ value: 210, computed: false }, { value: 200, computed: false }, u)).toBe(
+      "+10",
+    );
+    expect(deltaText({ value: 200.2, computed: false }, { value: 200, computed: false }, u)).toBe(
+      "0",
+    );
+    expect(deltaText(undefined, { value: 200, computed: false }, u)).toBeUndefined();
+    const nan = { ...u, convert: () => NaN };
+    expect(
+      deltaText({ value: 1, computed: false }, { value: 2, computed: false }, nan),
+    ).toBeUndefined();
+  });
+});
