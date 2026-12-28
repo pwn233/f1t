@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
-import { messages } from "./i18n/messages";
+import { messages, sportName } from "./i18n/messages";
 import { DEFAULT_SETTINGS, useSettings } from "./store/settings";
 import { setMedia } from "./test/setup";
 
@@ -127,5 +127,26 @@ describe("Settings sheet", () => {
 describe("Thai messages", () => {
   it("translate every key", () => {
     expect(Object.keys(messages.th).sort()).toEqual(Object.keys(messages.en).sort());
+  });
+
+  it("fill in every argument of every message function, in both languages", () => {
+    for (const dict of [messages.en, messages.th]) {
+      for (const [key, value] of Object.entries(dict)) {
+        if (typeof value !== "function") continue;
+        const args = Array.from({ length: value.length }, (_, i) => `«${i}»`);
+        const text = (value as (...a: string[]) => string)(...args);
+        for (const a of args) expect(text, `${key}`).toContain(a);
+      }
+    }
+    expect(messages.en.addSessions(1)).toBe("Add 1 session");
+    expect(messages.en.overMax(1)).toContain("1 file,");
+  });
+
+  it("name sports for labels and sentences", () => {
+    expect(sportName("cycling", "th")).toEqual({ label: "ปั่น", noun: "ปั่นจักรยาน" });
+    expect(sportName("stand_up_paddleboarding", "en")).toEqual({
+      label: "Stand up paddleboarding",
+      noun: "stand up paddleboarding",
+    });
   });
 });

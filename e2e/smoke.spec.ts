@@ -9,6 +9,10 @@ const errorsOf = (page: Page) => {
 
 /** Run axe once CSS transitions (sheet slide/fade) have finished, so colours are measured at rest. */
 const axe = async (page: Page) => {
+  // Let style changes start their transitions, then wait for them to finish.
+  await page.evaluate(
+    () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+  );
   await page.waitForFunction(() =>
     document.getAnimations().every((a) => a.playState !== "running"),
   );

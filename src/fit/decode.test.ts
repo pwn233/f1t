@@ -110,6 +110,7 @@ describe("files that aren't clean", () => {
     // No session survived, so stats are computed and marked.
     expect(a.stats.distance?.computed).toBe(true);
     expect(a.stats.movingTime?.computed).toBe(true);
+    expect(a.sport).toBe("cycling"); // from the lap, as no session survived
     expect(a.pauses).toEqual([{ start: 700, end: 820 }]);
   });
 

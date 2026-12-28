@@ -1,7 +1,10 @@
-import { useRef, useState, type DragEvent } from "react";
+import { useRef } from "react";
+import { HistoryIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useFileDrop } from "@/hooks/useFileDrop";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
+import { useFiles } from "@/store/files";
 
 interface LandingProps {
   onFiles: (files: File[]) => void;
@@ -11,24 +14,12 @@ interface LandingProps {
 export function Landing({ onFiles }: LandingProps) {
   const t = useT();
   const input = useRef<HTMLInputElement>(null);
-  const [dragging, setDragging] = useState(false);
-
-  const onDrop = (e: DragEvent) => {
-    e.preventDefault();
-    setDragging(false);
-    onFiles(Array.from(e.dataTransfer.files));
-  };
+  const { dragging, handlers } = useFileDrop(onFiles);
+  const recent = useFiles((s) => s.recent);
+  const reopen = useFiles((s) => s.reopen);
 
   return (
-    <main
-      className="flex flex-1 flex-col p-4"
-      onDragOver={(e) => {
-        e.preventDefault();
-        setDragging(true);
-      }}
-      onDragLeave={() => setDragging(false)}
-      onDrop={onDrop}
-    >
+    <main className="flex flex-1 flex-col gap-2 p-4" {...handlers}>
       <section
         aria-label={t.chooseFiles}
         data-dragging={dragging || undefined}
@@ -56,11 +47,25 @@ export function Landing({ onFiles }: LandingProps) {
           hidden
           data-testid="file-input"
           onChange={(e) => {
-            onFiles(Array.from(e.target.files ?? []));
+            const files = Array.from(e.target.files ?? []);
             e.target.value = "";
+            if (files.length) onFiles(files);
           }}
         />
       </section>
+      {recent && recent.entries.length > 0 && (
+        <div className="flex min-h-12 items-center gap-3 rounded-md border border-border py-1 pr-1 pl-3">
+          <HistoryIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span className="text-muted-foreground">{t.lastOpened}</span>
+          <span className="min-w-0 flex-1 truncate">
+            {recent.entries[0]!.name}
+            {recent.entries.length > 1 && ` ${t.moreFiles(recent.entries.length - 1)}`}
+          </span>
+          <Button variant="outline" onClick={() => void reopen()}>
+            {t.reopen}
+          </Button>
+        </div>
+      )}
     </main>
   );
 }

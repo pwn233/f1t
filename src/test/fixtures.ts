@@ -14,3 +14,10 @@ export function loadFixture(name: string): ArrayBuffer {
 
 export const toBuffer = (bytes: Uint8Array): ArrayBuffer =>
   bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length) as ArrayBuffer;
+
+/** A fixture as a picked File (optionally under another name). */
+export const fixtureFile = (name: string, as = name.split("/").pop()!) =>
+  new File([readFileSync(fixturePath(name))], as);
+
+/** Let fire-and-forget IndexedDB writes settle. */
+export const settle = () => new Promise((r) => setTimeout(r, 30));

@@ -30,3 +30,27 @@ afterEach(() => {
   document.documentElement.className = "";
   document.documentElement.lang = "en";
 });
+
+// Open files: in-process decoding, a fresh fake IndexedDB per test, toasts captured.
+import "fake-indexeddb/auto";
+import { IDBFactory } from "fake-indexeddb";
+import { beforeEach } from "vitest";
+import { decodeFit } from "@/fit/decode";
+import { createIdbStorage } from "@/files/storage";
+import { configureFiles, useFiles } from "@/store/files";
+
+export const notices = vi.fn();
+let ids = 0;
+
+beforeEach(() => {
+  globalThis.indexedDB = new IDBFactory();
+  notices.mockReset();
+  ids = 0;
+  configureFiles({
+    decode: decodeFit,
+    storage: createIdbStorage(),
+    notify: notices,
+    newId: () => `f${++ids}`,
+  });
+  useFiles.getState().reset();
+});

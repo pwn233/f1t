@@ -110,6 +110,7 @@ const LAP: FieldDef[] = [
   { num: 19, type: BT.uint16 }, // avg_power
   { num: 21, type: BT.uint16 }, // total_ascent
   { num: 22, type: BT.uint16 }, // total_descent
+  { num: 25, type: BT.enum }, // sport
   { num: 254, type: BT.uint16 }, // message_index
 ];
 const SESSION: FieldDef[] = [
@@ -238,6 +239,7 @@ export function activityFile(opts: ActivityOptions): Uint8Array {
         leg.power ? Math.round(s.power.avg) : null,
         Math.round(s.ascent),
         Math.round(s.descent),
+        leg.sport,
         lapIndex++,
       ]);
       laps++;

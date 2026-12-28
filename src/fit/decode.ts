@@ -103,7 +103,10 @@ export async function decodeFit(buf: ArrayBuffer): Promise<DecodeResult> {
   if (!sessions.length) {
     // Truncated or summary-less file: synthesise one session from the records (Garmin cookbook).
     sessions = [
-      { start_time: records[0]!.timestamp, sport: list("sports")[0]?.sport ?? "generic" },
+      {
+        start_time: records[0]!.timestamp,
+        sport: list("sports")[0]?.sport ?? list("laps")[0]?.sport ?? "generic",
+      },
     ];
   }
 
