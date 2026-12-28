@@ -129,20 +129,20 @@ Source: [Prototype: visual design language](https://github.com/pwn233/f1t/issues
 
 Warm off-white, hairline borders, flat (no shadows), compact.
 
-| Token                  | Light                     | Dark                      |
-| ---------------------- | ------------------------- | ------------------------- |
-| background / card      | `#f7f6f2`                 | `#161614`                 |
-| foreground (ink)       | `#1c1b19`                 | `#ecebe6`                 |
-| muted text             | `#716F68`                 | `#8f8d86`                 |
-| border (1 px hairline) | `#dcdad3`                 | `#34332f`                 |
-| soft fill              | `#efede6`                 | `#21201d`                 |
-| primary button         | ink fill, background text | ink fill, background text |
-| warning text / fill    | `#a15c00` / `#fbefdc`     | `#f0b35a` / `#2f2416`     |
-| file A (orange)        | `#BD8300`                 | `#E69F00`                 |
-| file B (sky blue)      | `#1D96DB`                 | `#56B4E9`                 |
-| file C (green)         | `#009E73`                 | `#009E73`                 |
-| file D (vermillion)    | `#D55E00`                 | `#D55E00`                 |
-| chart accent (v0.2)    | `#2563C9`                 | `#6EA8FF`                 |
+| Token                  | Light                                             | Dark                                              |
+| ---------------------- | ------------------------------------------------- | ------------------------------------------------- |
+| background / card      | `#f7f6f2`                                         | `#161614`                                         |
+| foreground (ink)       | `#1c1b19`                                         | `#ecebe6`                                         |
+| muted text             | `#716F68`                                         | `#8f8d86`                                         |
+| border (1 px hairline) | `#dcdad3`                                         | `#34332f`                                         |
+| soft fill              | `#efede6`                                         | `#21201d`                                         |
+| primary button         | ink fill, background text                         | ink fill, background text                         |
+| warning text / fill    | `#a15c00` / `#fbefdc`                             | `#f0b35a` / `#2f2416`                             |
+| file A (orange)        | `#BD8300`                                         | `#E69F00`                                         |
+| file B (sky blue)      | `#1D96DB`                                         | `#56B4E9`                                         |
+| file C (green)         | `#009E73`                                         | `#009E73`                                         |
+| file D (vermillion)    | `#D55E00`                                         | `#D55E00`                                         |
+| chart accent (v0.2)    | `#2563C9`                                         | `#6EA8FF`                                         |
 | zones Z1–Z5 (v0.2)     | `#2E8540` `#5F8A12` `#A37800` `#C8620E` `#C62F22` | `#4CC26B` `#A9D63F` `#F2C230` `#FF9A3D` `#FF6B5A` |
 
 - **Non-colour cues per file:** letter A–D and dash pattern (solid, dashed, dotted, dash-dot) on charts and map.
