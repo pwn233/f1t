@@ -65,7 +65,7 @@ export function PanelGrid() {
   const saved = useLayout((s) => s.layouts);
   const save = useLayout((s) => s.save);
   const hide = useLayout((s) => s.hide);
-  const { visible, baseline, shown, extraUnits } = usePanels();
+  const { ordered, baseline, shown, extraUnits } = usePanels();
   const host = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
 
@@ -86,8 +86,6 @@ export function PanelGrid() {
   } else if (baseline && width > 0) {
     const items = resolveLayout(saved[bp], shown, bp);
     const order = readingOrder(items);
-    // Baseline first, then the other Visible files in list order (compare colours stay per file).
-    const ordered = [baseline, ...visible.filter((f) => f !== baseline)];
     const isPrimary = baseline.id === primaryId;
     const commit = (next: readonly Item[]) => save(bp, next);
 
