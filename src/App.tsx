@@ -51,11 +51,16 @@ export default function App({ onFiles = addFiles }: AppProps) {
 
   // Once Landing is idle, fetch the Viewer (with the charts) and the decoder, so the first file opens fast.
   useEffect(() => {
-    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
-    idle(() => {
+    const run = () => {
       void loadViewer();
       warmDecoder();
-    });
+    };
+    if (window.requestIdleCallback) {
+      const id = window.requestIdleCallback(run);
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(run, 1500);
+    return () => window.clearTimeout(id);
   }, []);
 
   return (

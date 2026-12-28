@@ -81,11 +81,13 @@ const defaults = (): Deps => ({
   newId: () => crypto.randomUUID(),
 });
 let deps: Deps | undefined;
+let decodeSwapped = false;
 const d = () => (deps ??= defaults());
 
 /** Load the decoder Worker ahead of the first file (idle time on Landing). */
 export function warmDecoder(): void {
-  if (typeof Worker === "undefined") return;
+  // Nothing to warm without Workers, or when decoding was swapped (tests decode in-process).
+  if (typeof Worker === "undefined" || decodeSwapped) return;
   const dec = (decoder ??= createDecoder());
   dec.warm();
   // A first parse in a fresh Worker runs cold (several times slower); decoding the bundled,
@@ -98,6 +100,7 @@ export function warmDecoder(): void {
 
 /** Swap decoding, storage or toasts (tests). */
 export function configureFiles(over: Partial<Deps>): void {
+  if (over.decode) decodeSwapped = true;
   deps = { ...d(), ...over };
 }
 
