@@ -24,6 +24,8 @@ export interface UplotChartProps {
   valueText?: string;
   /** Changes when the theme changes, so colours are read again. */
   themeKey: string;
+  /** Zone upper boundaries in display units: a single series is then coloured by zone. */
+  zones?: readonly number[];
 }
 
 /** One cursor across every chart (SPEC §4). */

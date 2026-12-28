@@ -16,6 +16,14 @@
 :root {
   --radius: 0.375rem; /* 6px cards; controls use radius-sm (4px) */
   --background: #f7f6f2;
+  /* Intensity zones Z1..Z5, green → red (charts, Zones panel); each ≥ 3.7:1 on background. */
+  --zone-1: #2e8540;
+  --zone-2: #5f8a12;
+  --zone-3: #a37800;
+  --zone-4: #c8620e;
+  --zone-5: #c62f22;
+  /* A single file's chart line where no zones apply (5.4:1). */
+  --chart-accent: #2563c9;
   --foreground: #1c1b19;
   --card: #f7f6f2;
   --card-foreground: #1c1b19;
@@ -44,6 +52,12 @@
 
 .dark {
   --background: #161614;
+  --zone-1: #4cc26b;
+  --zone-2: #a9d63f;
+  --zone-3: #f2c230;
+  --zone-4: #ff9a3d;
+  --zone-5: #ff6b5a;
+  --chart-accent: #6ea8ff;
   --foreground: #ecebe6;
   --card: #161614;
   --card-foreground: #ecebe6;
