@@ -10,7 +10,7 @@ Releases come from a git tag, `release@v<version>`, matching `version` in `packa
 2. Make sure `version` in `package.json` is the version being released.
 3. Run this checklist on the build that will ship (a local `bun run build && bun run preview`, or the deployed site).
 4. Push the tag `release@v<version>`. The release workflow runs every check, creates the GitHub Release, then deploys to GitHub Pages.
-5. Check the live site at https://pwn233.github.io/f1t/: Settings › About shows the new version and build.
+5. Check the live site at https://pwn233.github.io/f1t/: Settings › About shows the new version and build. A tab left open on the old version should reload into the new one by itself within a minute or two of being used (from v0.2.1 on).
 
 One-time setup before the first release:
 

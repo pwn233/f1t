@@ -13,7 +13,7 @@ A lightweight, browser-only web app that opens `.fit` activity files (one or sev
 - **Private by design.** FIT files are decoded on the device and never uploaded. The only network traffic is the app itself, fonts (self-hosted) and map tiles.
 - **Lightweight.** First-load JavaScript ≤ 150 KB gzip; everything heavy loads lazily.
 - **Mobile first, every size.** Priority: phone → tablet → desktop → wide desktop.
-- **Installable and offline.** A PWA; charts work fully offline, maps degrade gracefully.
+- **Installable and offline.** A PWA; charts work fully offline, maps degrade gracefully. **Updates (v0.2.1):** a new version takes over as soon as it has downloaded and the open page reloads into it once (open files and the Layout restore); a first visit never reloads. v0.2.0 waited until every f1t tab was closed, so a reload kept showing the old version.
 - **Minimal, clean, monospace.** IBM Plex Mono throughout, the "Paper" visual language.
 
 ## 2. Screens and navigation
