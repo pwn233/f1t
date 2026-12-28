@@ -26,8 +26,8 @@ jobs:
       - run: bun run size
       - run: bun run test:coverage
       - run: bun --bun playwright install --with-deps chromium
-      # Linux screenshot baselines are not committed yet; write missing ones instead of failing.
-      - run: bun --bun playwright test --update-snapshots=missing
+      # Screenshot baselines are committed (Linux, from CI): a missing or changed one fails.
+      - run: bun --bun playwright test
       - uses: actions/upload-artifact@v4
         if: always()
         with:
