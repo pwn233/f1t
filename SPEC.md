@@ -21,7 +21,7 @@ A lightweight, browser-only web app that opens `.fit` activity files (one or sev
 Source: [Research: responsive navigation pattern](https://github.com/pwn233/f1t/issues/4), [Prototype: wireframes for Landing, Viewer and Settings](https://github.com/pwn233/f1t/issues/12).
 
 - **One screen, no router.** **Landing** is the **Viewer** with no **Open files**. Settings is a sheet, not a page.
-- **Top bar (every size):** wordmark `f1t` · `Edit`/`Done` · ⚙ Settings.
+- **Top bar (every size):** wordmark `f1t` · ⚙ Settings (v0.2: no Edit/Done; editing is always on, §6).
 - **Viewer structure:** top bar → **File card** → panel grid.
 - **Drawer rule (app-wide):** anything that is a dropdown or popover on desktop is a **bottom drawer on phone and tablet** (row ⋯ menu, panel ⋯ menu, session picker, Raw-messages file picker, Settings). **Modal rule (v0.2):** a modal surface (Settings, the full-screen map) is a **centred dialog on desktop** (fades and grows from 95% in 150 ms) and a **bottom drawer on phone and tablet** (slides fully in, 400 ms; grab bar; swipe down to close, except while panning the map or scrubbing). "Desktop" means a fine pointer and a window at least 1000 px wide. Source: [Prototype: dialog on desktop, drawer on phone and tablet](https://github.com/pwn233/f1t/issues/27).
 - **Settings sheet:** a dialog over the Viewer on desktop, a bottom drawer on phone and tablet (Modal rule above). Contents: Theme (Auto / Light / Dark) · Units (Metric / Imperial) · Temperature (°C / °F) · Language (English / ไทย; English default) · Smoothing (Off / 5 s / 30 s; default 5 s) · Reset panel layout · App version + build · GitHub link (opens in a new tab).
@@ -57,8 +57,8 @@ Source: [Grilling: how compare works](https://github.com/pwn233/f1t/issues/9).
 
 Source: [Grilling: metric catalogue](https://github.com/pwn233/f1t/issues/10), [Grilling: empty, error and partial-file states](https://github.com/pwn233/f1t/issues/13).
 
-- **Core panels (always in the Layout, full size):** Summary, Route map, Details, and seven metric charts: Speed/Pace, Heart rate, Elevation, Power, Cadence, Temperature, Grade. When no Visible file has the data, a Core panel shows a **Placeholder** ("No power data in this file"). Any panel can be hidden in edit mode.
-- **Adaptive panels:** Zones (only when the file has `time_in_zone`) and extra field charts (any other numeric `record` field, including developer fields, added from the edit-mode "Hidden" list).
+- **Core panels (always in the Layout, full size):** Summary, Route map, Details, and seven metric charts: Speed/Pace, Heart rate, Elevation, Power, Cadence, Temperature, Grade. When no Visible file has the data, a Core panel shows a **Placeholder** ("No power data in this file"). Any panel can be hidden from its ⋯ menu.
+- **Adaptive panels:** Zones (only when the file has `time_in_zone`) and extra field charts (any other numeric `record` field, including developer fields, added from the "Hidden panels" tile, §6).
 - **Metric charts:** one panel per metric; uPlot with shared cursor across panels. In compare, a chart shows if any Visible file has the metric; the legend names files lacking it ("B: no heart rate").
 - **Cursor readout:** each chart header shows the value at the cursor, one per Visible file, as ink text beside the file's dot and letter. No floating tooltip. ←/→ scrubs a focused chart.
 - **Lap lines:** thin vertical lines L1, L2… when a file has 2+ laps; in compare, the Baseline's laps only.
@@ -87,10 +87,14 @@ Source: [Research: chart and map libraries](https://github.com/pwn233/f1t/issues
 Source: [Research: panel grid](https://github.com/pwn233/f1t/issues/3), [Prototype: panel editing and resize interaction](https://github.com/pwn233/f1t/issues/11), [Grilling: default layout per breakpoint](https://github.com/pwn233/f1t/issues/18).
 
 - **react-grid-layout 3.1** `Responsive`, one saved Layout per breakpoint.
-- **Explicit Edit mode on every device.** Move by dragging the **⠿ handle** only; resize from the **corner grip** (three-line diagonal mark, 44 px touch area, **always visible in edit mode**, dark on hover/drag); snaps to the grid. Panel size (e.g. `2×3`) shows in its header while editing.
-- **Panel ⋯ menu (non-drag route, WCAG 2.5.7):** Move earlier / later, Size S / M / L, Hide.
-- **Edit chrome:** desktop toolbar under the File card (Hidden (n) · Reset); phone/tablet bottom dock (Reset · Hidden (n) · Done); top-bar Edit becomes Done.
-- **Reset** restores defaults for **all widths**, applies immediately, shows an **Undo** toast (about 5 s).
+- **Always-on editing (v0.2; replaces v1's explicit Edit mode).** No Edit/Done, edit toolbar or bottom dock. Source: [Grilling: panel editing without Edit mode](https://github.com/pwn233/f1t/issues/31).
+  - **Swap:** dropping a Panel on another exchanges their places, each keeping its size; the grid closes any gaps.
+  - **Desktop:** drag from the **⠿ handle** in the header only; the handle, the **⋯ menu** and the **corner grip** (three-line diagonal mark, 44 px area, dark on hover/drag) are **always visible**. Snaps to the grid.
+  - **Phone and tablet:** **Lift** with a long-press anywhere on a Panel (about 400 ms, holding still; moving earlier scrolls or scrubs); a short vibration where supported, the Panel scales up slightly with a shadow and follows the finger, the Panel under it highlights as the swap target, release Swaps, near the screen edge auto-scrolls, release outside any Panel cancels. The ⋯ menu and grip are always visible.
+  - **Size** (e.g. `2×3`) shows only while resizing.
+- **Panel ⋯ menu (non-drag route, WCAG 2.5.7):** Move earlier / later (Swap with the previous / next Panel in reading order), Size S / M / L, Hide.
+- **Hidden panels tile:** a dashed "Hidden panels (n)" tile after the last Panel, shown only when Panels are hidden or the file offers extra field charts; opens a list to show or add them (dropdown on desktop, drawer on phone and tablet).
+- **Reset** (in Settings) restores defaults for **all widths**, applies immediately, shows an **Undo** toast (about 5 s).
 - **Breakpoints by container width:** ≥1400 px → 6 cols · ≥1000 → 4 · ≥600 → 2 · phone → 2. Row height 72 px (64 px on phones).
 - **Size limits:** Route map and Summary min 2 cols × 3 rows on any grid of 2+ columns; Details min 2 rows; charts and placeholders 1×1 up to 8 rows. S/M/L presets clamp to these.
 - **Default order (every width):** Summary → Route map → Speed → Heart rate → Elevation → Power → Cadence → Temperature → Grade → Details. Zones (when present) after Heart rate at 2×2; extra field charts 2×2 just above Details.
@@ -157,7 +161,7 @@ Warm off-white, hairline borders, flat (no shadows), compact.
 
 Source: [Grilling: performance and accessibility targets](https://github.com/pwn233/f1t/issues/19).
 
-- **WCAG 2.2 AA.** Text 4.5:1, chart lines and UI 3:1 (the tokens above pass in both themes). Full keyboard access in reading order; ←/→ chart scrubbing; panel move/resize via the ⋯ menu; visible ink focus ring; Esc closes drawers, popovers and edit mode. No special reduced-motion handling in v1.
+- **WCAG 2.2 AA.** Text 4.5:1, chart lines and UI 3:1 (the tokens above pass in both themes). Full keyboard access in reading order; ←/→ chart scrubbing; panel move/resize via the ⋯ menu; visible ink focus ring; Esc closes drawers, dialogs and popovers. No special reduced-motion handling in v1.
 - **First-load JS ≤ 150 KB gzip** (React, Base UI, shell). Lazy: decoder (in a Web Worker), uPlot, each panel, MapLibre.
 - **Speed (mid-range Android, 4G):** Landing usable ≤ 2 s first visit, ≤ 1 s repeat; panels drawn ≤ 0.5 s after opening a 2-hour ride.
 - **Loading states (v0.2):** while a file is read, the grid shows each panel's frame and title in its Layout position with shimmering stand-ins (still under reduced motion), after 150 ms so fast reads never flash. Until MapLibre and the basemap have drawn, the Route map panel shows the route as a plain track with "Loading map…". Source: [Prototype: loading skeletons for lazy sections](https://github.com/pwn233/f1t/issues/28).
