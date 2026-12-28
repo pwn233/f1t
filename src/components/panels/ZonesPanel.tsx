@@ -40,8 +40,12 @@ function Bars({
           </span>
           <span className="h-3 rounded-sm bg-muted">
             <span
-              className={cn("block h-full rounded-sm", ink ? "bg-foreground" : BARS[slot])}
-              style={{ width: `${(s / total) * 100}%` }}
+              className={cn("block h-full rounded-sm", ink ? "" : BARS[slot])}
+              // PROTOTYPE (#29): one file: each zone in its colour on the green → red scale
+              style={{
+                width: `${(s / total) * 100}%`,
+                ...(ink ? { background: `var(--zone-${Math.min(i + 1, 5)})` } : {}),
+              }}
             />
           </span>
           <span className="text-right">{formatDuration(s)}</span>

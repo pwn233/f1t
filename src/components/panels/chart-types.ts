@@ -24,6 +24,8 @@ export interface UplotChartProps {
   valueText?: string;
   /** Changes when the theme changes, so colours are read again. */
   themeKey: string;
+  /** PROTOTYPE (#29): upper zone boundaries in display units (single file, HR / power / temperature). */
+  zones?: number[];
 }
 
 /** One cursor across every chart (SPEC §4). */

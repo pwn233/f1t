@@ -6,6 +6,7 @@ import { useCursor } from "@/panels/cursor";
 import { markChartDrawn } from "@/panels/charts-drawn";
 import { downsample, joinLines } from "@/panels/prepare";
 import { SYNC_KEY, type UplotChartProps } from "./chart-types";
+import { protoVariant } from "@/components/prototype/variant";
 
 type SetCursor = (opts: { left: number; top: number }, fire?: boolean, pub?: boolean) => void;
 
@@ -14,7 +15,8 @@ const css = (name: string) =>
 const FONT = '11px "IBM Plex Mono", "IBM Plex Sans Thai", monospace';
 
 export default function UplotChart(props: UplotChartProps) {
-  const { series, formatX, formatY, invertY, laps, label, valueText, themeKey } = props;
+  const { series, formatX, formatY, invertY, laps, label, valueText, themeKey, zones } = props; // eslint-disable-line
+  const zoneKey = zones?.join() ?? "";
   const host = useRef<HTMLDivElement>(null);
   const plot = useRef<uPlot | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -53,6 +55,33 @@ export default function UplotChart(props: UplotChartProps) {
     const muted = css("--muted-foreground");
     const border = css("--border");
     const ink = css("--foreground");
+    // PROTOTYPE (#29)
+    const variant = protoVariant();
+    const zoneColors = [1, 2, 3, 4, 5].map((i) => css(`--zone-${i}`));
+    const accent = css("--chart-accent");
+    const bounds = series.length === 1 && zoneKey ? zoneKey.split(",").map(Number) : [];
+    const zoneOf = (i: number) => zoneColors[Math.min(i, 4)]!;
+    // Hard-edged vertical gradient: the line takes the colour of the zone its value is in.
+    const zoneStroke = (u: uPlot) => {
+      const { min, max } = u.scales.y;
+      if (min === undefined || max === undefined || max <= min) return accent;
+      const g = u.ctx.createLinearGradient(
+        0,
+        u.valToPos(min, "y", true),
+        0,
+        u.valToPos(max, "y", true),
+      );
+      let prev = 0;
+      bounds.forEach((b, i) => {
+        const at = Math.min(1, Math.max(0, (b - min) / (max - min)));
+        g.addColorStop(prev, zoneOf(i));
+        g.addColorStop(at, zoneOf(i));
+        prev = at;
+      });
+      g.addColorStop(prev, zoneOf(bounds.length));
+      g.addColorStop(1, zoneOf(bounds.length));
+      return g;
+    };
     const axis: uPlot.Axis = {
       stroke: muted,
       font: FONT,
@@ -63,7 +92,7 @@ export default function UplotChart(props: UplotChartProps) {
     const opts: uPlot.Options = {
       width: size.width,
       height: size.height,
-      padding: [6, 6, 0, 0],
+      padding: [16, 6, 0, 0], // PROTOTYPE (#29): a gutter above the plot for lap labels
       legend: { show: false },
       cursor: {
         sync: { key: SYNC_KEY },
@@ -86,8 +115,14 @@ export default function UplotChart(props: UplotChartProps) {
       series: [
         {},
         ...series.map((s) => ({
-          stroke: css(s.colorVar),
-          width: 1.5,
+          stroke:
+            series.length > 1 || variant === "A"
+              ? css(s.colorVar)
+              : variant === "B" && bounds.length
+                ? zoneStroke
+                : accent,
+          fill: variant === "C" && series.length === 1 ? `${accent}1f` : undefined,
+          width: variant === "A" || series.length > 1 ? 1.5 : 2,
           dash: s.dash,
           points: { show: false },
           spanGaps: false,
@@ -108,27 +143,53 @@ export default function UplotChart(props: UplotChartProps) {
             );
           },
         ],
+        // PROTOTYPE (#29) variant A: faint zone bands under the line.
+        drawAxes: [
+          (u) => {
+            if (variant !== "A" || !bounds.length) return;
+            const { min, max } = u.scales.y;
+            if (min === undefined || max === undefined) return;
+            const ctx = u.ctx;
+            ctx.save();
+            ctx.globalAlpha = 0.13;
+            let lo = min;
+            [...bounds, max].forEach((hi, i) => {
+              const a = Math.max(lo, min);
+              const b = Math.min(hi, max);
+              if (b > a) {
+                const y1 = u.valToPos(b, "y", true);
+                const y2 = u.valToPos(a, "y", true);
+                ctx.fillStyle = zoneOf(i);
+                ctx.fillRect(u.bbox.left, y1, u.bbox.width, y2 - y1);
+              }
+              lo = hi;
+            });
+            ctx.restore();
+          },
+        ],
         draw: [
           (u) => {
             const xs = latest.current.laps;
             if (!xs.length) return;
             const ctx = u.ctx;
+            const dpr = devicePixelRatio;
             ctx.save();
             ctx.strokeStyle = muted;
             ctx.fillStyle = muted;
-            ctx.lineWidth = 1;
-            ctx.font = FONT.replace("11px", `${Math.round(10 * devicePixelRatio)}px`);
+            ctx.lineWidth = dpr;
+            ctx.globalAlpha = 0.55;
+            ctx.setLineDash([2 * dpr, 3 * dpr]); // PROTOTYPE (#29): quieter than the data
+            ctx.font = FONT.replace("11px", `${Math.round(10 * dpr)}px`);
             xs.forEach((x, i) => {
               const px = Math.round(u.valToPos(x, "x", true)) + 0.5;
               ctx.beginPath();
               ctx.moveTo(px, u.bbox.top);
               ctx.lineTo(px, u.bbox.top + u.bbox.height);
               ctx.stroke();
-              ctx.fillText(
-                `L${i + 2}`,
-                px + 3 * devicePixelRatio,
-                u.bbox.top + 10 * devicePixelRatio,
-              );
+              ctx.globalAlpha = 1;
+              // Label in the gutter above the plot, never on the data.
+              ctx.fillText(`L${i + 2}`, px - 6 * dpr, u.bbox.top - 4 * dpr);
+              ctx.globalAlpha = 0.55;
             });
             ctx.restore();
           },
@@ -165,7 +226,7 @@ export default function UplotChart(props: UplotChartProps) {
       plot.current = null;
     };
     // Rebuilt when the series set, formats or theme change; data and size update in place.
-  }, [ready, seriesCount, colorKey, themeKey, formatX, formatY, invertY]);
+  }, [ready, seriesCount, colorKey, themeKey, formatX, formatY, invertY, zoneKey]);
 
   useEffect(() => plot.current?.redraw(), [laps]);
 

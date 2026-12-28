@@ -127,6 +127,15 @@ export function ChartPanel({
       })),
     [files, lines, single],
   );
+  // PROTOTYPE (#29): intensity zones for the single-file chart (green → red).
+  const zones = useMemo(() => {
+    if (!single || extra) return undefined;
+    const z = files[0]!.activity.zones;
+    if (metric === "heartRate") return z?.heartRate?.highBoundaries;
+    if (metric === "power") return z?.power?.highBoundaries;
+    if (metric === "temperature") return [15, 22, 28, 34].map(yUnit.convert);
+    return undefined;
+  }, [single, extra, files, metric, yUnit]);
   const formatX = useMemo(
     () => (axis === "time" ? formatDuration : (v: number) => (Math.round(v * 10) / 10).toString()),
     [axis],
@@ -198,6 +207,7 @@ export function ChartPanel({
             formatY={yUnit.format}
             invertY={yUnit.invert}
             laps={laps}
+            zones={zones}
             xMax={xMax}
             onCursor={setCursor}
             label={`${title}. ${t.chartHint}`}
