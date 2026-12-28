@@ -1,3 +1,4 @@
+import { useScrollHint } from "@/hooks/useScrollHint";
 import { useState, type ReactNode, type RefObject } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,7 @@ function Picker({
   anchor: RefObject<HTMLElement | null>;
 }) {
   const t = useT();
+  const hint = useScrollHint<HTMLElement>();
   const [chosen, setChosen] = useState<number[]>([]);
   const close = (open: boolean) => {
     if (!open) pick.resolve([]);
@@ -67,7 +69,9 @@ function Picker({
               {pick.name} · {t.pickSessionsHint(pick.max)}
             </ModalDescription>
           </ModalHeader>
-          <div className="min-h-0 overflow-y-auto px-4">{body}</div>
+          <div ref={hint} className="scroll-hint min-h-0 overflow-y-auto px-4">
+            {body}
+          </div>
         </ModalContent>
       </Modal>
     );
