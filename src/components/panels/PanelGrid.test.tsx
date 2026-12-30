@@ -63,17 +63,30 @@ class FakeIntersectionObserver {
 }
 
 let width = 1280;
+const observers = new Set<FakeResizeObserver>();
 class FakeResizeObserver {
   private readonly cb: ResizeObserverCallback;
   constructor(cb: ResizeObserverCallback) {
     this.cb = cb;
   }
   observe() {
+    observers.add(this);
+    this.fire();
+  }
+  fire() {
     this.cb([{ contentRect: { width, height: 150 } } as ResizeObserverEntry], this as never);
   }
   unobserve() {}
-  disconnect() {}
+  disconnect() {
+    observers.delete(this);
+  }
 }
+/** Resize the window: every observed element now reports this width. */
+const resizeTo = (w: number) =>
+  act(() => {
+    width = w;
+    for (const o of observers) o.fire();
+  });
 
 const m = messages.en;
 beforeEach(() => {
@@ -191,6 +204,22 @@ describe("compare", () => {
     await open("ride.fit");
     act(() => useFiles.getState().toggleHidden(useFiles.getState().files[0]!.id));
     expect(screen.getByText(m.allHidden)).toBeTruthy();
+  });
+
+  it("re-lays the panels out when the width crosses a breakpoint", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    await open("ride.fit");
+    const widthOf = (id: string) =>
+      (document.querySelector(`[data-panel="${id}"]`) as HTMLElement).style.width;
+    expect(widthOf("map")).not.toBe("1280px"); // 4 columns: the map takes 2
+    resizeTo(800); // 2 columns: the map spans the row
+    expect(widthOf("map")).toBe("800px");
+    expect(widthOf("summary")).toBe("800px");
+    resizeTo(1500); // and back up to 6 columns
+    expect(widthOf("map")).not.toBe("1500px");
+    expect(widthOf("details")).not.toBe("1500px");
+    expect(error.mock.calls.flat().join(" ")).not.toMatch(/Maximum update depth/);
+    error.mockRestore();
   });
 
   it("uses the phone layout on narrow screens", async () => {
