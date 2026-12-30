@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
-import { Responsive, type Layout, type ResizeHandleAxis } from "react-grid-layout";
+import { GridLayout, type Layout, type ResizeHandleAxis } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
 import "react-resizable/css/styles.css";
 import { RouteMapPanel } from "@/components/map/RouteMapPanel";
 import { useT } from "@/i18n/useT";
 import {
-  BREAKPOINTS,
   breakpointFor,
   COLS,
   extraField,
@@ -93,7 +92,8 @@ export function PanelGrid() {
   }, []);
 
   const settled = files.every((f) => f.status === "ready");
-  // react-grid-layout doesn't report the first breakpoint, so derive it from the width (SPEC §6).
+  // The breakpoint comes from the width here, not from react-grid-layout's Responsive grid: its
+  // own breakpoint state fights a changing layout and loops on every breakpoint crossing (SPEC §6).
   const bp = breakpointFor(width);
   const cols = COLS[bp];
   const items = width ? resolveLayout(saved[bp], shown, bp) : [];
@@ -174,15 +174,15 @@ export function PanelGrid() {
       ...limits(it.i, cols),
     }));
     body = (
-      <Responsive
+      <GridLayout
         width={width}
-        breakpoint={bp}
-        breakpoints={BREAKPOINTS}
-        cols={COLS}
-        layouts={{ [bp]: layout }}
-        rowHeight={rowHeightFor(width)}
-        margin={[8, 8]}
-        containerPadding={[0, 0]}
+        layout={layout}
+        gridConfig={{
+          cols,
+          rowHeight: rowHeightFor(width),
+          margin: [8, 8],
+          containerPadding: [0, 0],
+        }}
         // Moving is a Swap (useSwapDrag), not react-grid-layout's reflowing drag.
         dragConfig={{ enabled: false }}
         resizeConfig={{
@@ -232,7 +232,7 @@ export function PanelGrid() {
             </div>
           );
         })}
-      </Responsive>
+      </GridLayout>
     );
   }
 
